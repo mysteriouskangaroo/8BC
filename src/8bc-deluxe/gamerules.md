@@ -5,16 +5,20 @@ This document translates `new-games-design-ideas/8 Ball Champ Deluxe Initial Des
 ## Deluxe score scale
 
 Deluxe stores and displays every gameplay award at one tenth of the original
-manual/playfield value. Normal playfield awards use the common pending-score
-transfer, which maps the original decimal queues to the next lower display
-digit and makes the formerly unused ones digit meaningful. The end-of-ball
-bonus bypasses those queues and is scaled separately at its two direct BCD
-score-adder call sites. Thus original 10 scores 1, original 4,500 scores 450,
+manual/playfield value. Rules and pending-score queues retain original units.
+Gameplay and end-of-ball bonus awards converge at one shared BCD score-adder
+boundary, which removes one decimal place before adding to the player's score.
+Temporary award displays use the same scale policy when formatting new amounts;
+blink redraws reuse the formatted digits. Thus original 10 scores 1, original 4,500 scores 450,
 original 15,000 bonus scores 1,500, and original 250,000 scores 25,000.
 Relative values, playfield multipliers, bonus multipliers, and score sounds are
 unchanged. End-of-ball countdown timing is faster as documented below. The
 seven-digit display can represent the equivalent of 99,999,990 original points
 as a Deluxe score of 9,999,999.
+
+The scale policy is centralized in `asm/modules/76_deluxe_score_scale.asm`.
+It currently always selects divide-by-ten; no on/off register is assigned.
+Operator thresholds and saved high scores remain in displayed-score units.
 
 ## Startup speech
 
@@ -57,7 +61,7 @@ so. Activating the ones digit does not change Match probability or presentation.
 - Switch 32 is the spinner. Its original handler is at `$CA3B`.
 - Spinner value/lamp state is stored at `$10B1`. The bit state is changed by completing the C-H-A-M-P rollovers. The three physical lamp bits are labeled 1,000, 3,000, and 5,000; their Deluxe awards are 100, 300, and 500. Any subsequent completion after the 5,000 lamp keeps that bit selected.
 - Switches 12 and 13 are the left and right rollover buttons. They enter the shared orbit-value handler at `$CB53` and `$CB4F`. Its first score-table entry calls `$C9EF`, establishing **500 Deluxe points** (original 5,000) as the unlit/default orbit score.
-- The original orbit-value handler keeps the left and right values synchronized, advances the printed lit value by 10,000 (1,000 Deluxe points), and honors the operator setting that controls whether that value is retained between balls. At the printed 100,000 state, it lights a special collect on each orbit and awards 10,000 Deluxe points per collection.
+- The original orbit-value handler keeps the left and right values synchronized, advances the printed lit value by 10,000 (1,000 Deluxe points), and honors the operator setting that controls whether that value is retained between balls. At the printed 100,000 state, either orbit can collect the player's single orbit Special for that game; the ordinary arrow award is 10,000 Deluxe points per collection.
 - Switch 05 is the saucer/hole. State `$10C1` controls the original progression
   through 2x, 3x, and 5x to the terminal 100,000 insert. Deluxe RAM `$1149`
   then extends the actual bonus multiplier through 7x, 8x, and 10x.
@@ -147,10 +151,17 @@ completion milestones, or the C/P anti-shatz latch.
   the collect feature is active at the left or right orbit. It is hidden while
   the orbit is inactive or the collect is at the spinner, without losing the
   retained qualification. The original already-collected latch in `$10A0` bit
-  `$20` prevents it from being relit after collection during the same ball.
+  `$20` allows each player to collect one orbit Special per game, shared by
+  both orbit rollovers. It persists
+  through that player's later balls and Extra Balls, independently of the
+  other players and register 48. Starting a new game clears it for all players.
 - When a newly sunk ball activates either encoded orbit stage, any higher orbit
   value carried forward by the operator's retain setting is preserved instead
   of being reduced to 10,000.
+- Register 48 controls only orbit-value recall: `1` retains each player's
+  value between balls; `0` resets it so the next activation starts at the
+  printed 10,000 value. Turning recall off does not renew an already-collected
+  orbit Special during the same game.
 - During any active orbit stage, switch 12 awards the current shared
   orbit value using the original handler and runs the original fast upward
   arrow-chase collect animation. It then hides the orbit-value arrows and moves
@@ -361,6 +372,8 @@ completion milestones, or the C/P anti-shatz latch.
   racks does not add, remove, or otherwise change credits. Counts from 0-99
   display exactly; 100-255 display as 99 while still scoring from the full RAM
   counter.
+- Each bonus phase allows roughly 0.2 seconds for its displayed count to settle
+  before the first award. Individual award steps retain their existing speed.
 
 ## B-A-L-L and E-I-G-H-T bonus
 
@@ -466,6 +479,8 @@ completion milestones, or the C/P anti-shatz latch.
   commands.
 - The points are awarded only when a lit special is actually collected, not
   when a special is lit or while its qualification state is retained.
+- Each player's orbit Special can be collected once per game through either
+  orbit. Other Special features retain their own qualification rules.
 - ROM trace: most special collectors enter at `$C1D6`, which plays sound `$6F`,
   and then fall through to the common special-award path at `$C1DB`; one
   original collector enters `$C1DB` directly. All five confirmed collection
@@ -480,7 +495,7 @@ completion milestones, or the C/P anti-shatz latch.
 The original player records occupy four 13-byte slots at `$10C7-$10FA`.
 Each slot contains nine saved bytes plus four reserved stride bytes; the exact
 per-player and per-field layout is in [HARDWARE_MAP.md](HARDWARE_MAP.md#u4-ram-canonical-per-player-record-slots).
-Deluxe begins at the next byte and uses `$10FB-$1157` for active state,
+Deluxe begins at the next byte and uses `$10FB-$1158` for active state,
 temporary bonus/display work, and parallel per-player counters. The
 [authoritative Deluxe allocation](HARDWARE_MAP.md#u4-ram-deluxe-allocation)
 lists every assigned address, storage role, active-player mirror, reserved gap,
@@ -722,6 +737,10 @@ in `$1040`, the live rack/letter shadows, or the per-player counters.
   special award and knocker behavior still occur exactly once. The terminal
   right-orbit Special is tested separately and intentionally sends its sound
   command twice while retaining one award.
+- Verify the orbit Special is limited to one collection per player per game:
+  another player can still collect theirs, later balls and Extra Balls do not
+  renew a collected Special, and a new game makes every player eligible again.
+  Verify this with orbit recall both enabled and disabled.
 - Verify drain/new-ball resets collect location, spinner value, saucer
   qualification, CHAMP count, and multiplier while respecting existing
   operator settings for retained CHAMP letters and orbit value.

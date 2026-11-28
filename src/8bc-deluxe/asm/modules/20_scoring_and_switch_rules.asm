@@ -42,7 +42,7 @@ ADD_FIXED_100000_POINTS:
 ; Add one Deluxe-scaled manual/playfield 100,000-point unit (10,000 displayed)
 ; without applying the playfield multiplier. The entry above reaches this
 ; helper once, twice, or three times for normal, double, or triple scoring.
-        INC PENDING_SCORE_10000S                              ; $C97E
+        INC PENDING_SCORE_100000S                              ; $C97E
         JMP NORMALIZE_PENDING_SCORE_DIGITS                   ; $C981
         dc.b $C6                                             ; $C984 data/unclassified
         dc.b $09,$20,$1E,$C6,$08,$20,$1A,$C6,$07,$20,$16,$C6,$06,$20,$12,$C6 ; $C985 data/unclassified
@@ -62,8 +62,8 @@ AWARD_50_POINTS_WITH_PLAYFIELD_MULTIPLIER:
         BNE $c9e0                    ; $C9DC: $26,$02
         BSR $c9e0                    ; $C9DE: $8D,$00
         PSHB                         ; $C9E0: $37
-        ADDB.w PENDING_SCORE_10S     ; $C9E1: queue five 10-point units = 50 displayed points
-        STAB.w PENDING_SCORE_10S     ; $C9E4
+        ADDB.w PENDING_SCORE_100S     ; $C9E1: B original 100-point units (five = 50 displayed by default)
+        STAB.w PENDING_SCORE_100S     ; $C9E4
         JSR NORMALIZE_PENDING_SCORE_DIGITS ; $C9E7: $BD,$FA,$1A
         PULB                         ; $C9EA: $33
         RTS                          ; $C9EB: $39
@@ -80,6 +80,8 @@ AWARD_300_POINTS_WITH_PLAYFIELD_MULTIPLIER:
         BRA AWARD_B_HUNDRED_WITH_PLAYFIELD_MULTIPLIER ; $C9F5: $20,$02
         dc.b $C6,$01                                         ; $C9F7 data/unclassified
 AWARD_B_HUNDRED_WITH_PLAYFIELD_MULTIPLIER:
+; Legacy helper names describe default displayed awards. Queue original
+; B x 1,000 units here; the shared score-adder boundary selects the scale.
         LDAA CHAMP_COMPLETION_STATE  ; $C9F9: $B6,$10,$C0
 ; Multiplier award: mask the authoritative state to the double/triple bits.
         ANDA #$30                    ; $C9FC: $84,$30
@@ -94,8 +96,8 @@ AWARD_B_HUNDRED_WITH_PLAYFIELD_MULTIPLIER:
 ; Multiplier award: triple adds the third copy of the base award.
 ADD_PENDING_SCORE_100S:
         PSHB                         ; $CA0B: $37
-        ADDB.w PENDING_SCORE_100S    ; $CA0C: queue B scaled 100-point units
-        STAB.w PENDING_SCORE_100S    ; $CA0F
+        ADDB.w PENDING_SCORE_1000S    ; $CA0C: queue B original 1,000-point units
+        STAB.w PENDING_SCORE_1000S    ; $CA0F
         JSR NORMALIZE_PENDING_SCORE_DIGITS ; $CA12: $BD,$FA,$1A
         PULB                         ; $CA15: $33
         RTS                          ; $CA16: $39
@@ -118,8 +120,8 @@ ADD_PENDING_SCORE_LOW_DIGIT:
 ; Add B to the lowest pending-score digit at 0094, then normalize carries
 ; through FA1A. Deluxe makes one unit here one displayed point.
         PSHB                         ; $CA2F: $37
-        ADDB.w PENDING_SCORE_1S      ; $CA30: $FB,$00,$94
-        STAB.w PENDING_SCORE_1S      ; $CA33: $F7,$00,$94
+        ADDB.w PENDING_SCORE_10S      ; $CA30: $FB,$00,$94
+        STAB.w PENDING_SCORE_10S      ; $CA33: $F7,$00,$94
         JSR NORMALIZE_PENDING_SCORE_DIGITS ; $CA36: $BD,$FA,$1A
         PULB                         ; $CA39: $33
         RTS                          ; $CA3A: $39

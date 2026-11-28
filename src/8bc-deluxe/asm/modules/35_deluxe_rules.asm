@@ -39,7 +39,8 @@ DELUXE_SPINNER_PREVIEW_TICK:
 ; half-second blink cycle, and the BF reload begins with a complete visible
 ; phase. Only 10B1 changes; DELUXE_COLLECT_STATE remains authoritative for
 ; scoring, so spinner pulses during the preview still take the unlit path.
-        LDAA DELUXE_SPINNER_PREVIEW_TIMER
+        JMP DELUXE_DIVIDE_PREVIEW_CLOCK
+DELUXE_SPINNER_PREVIEW_TIMER_LOADED:
         BEQ DELUXE_ORBIT_PREVIEW_TICK
         DECA
         STAA DELUXE_SPINNER_PREVIEW_TIMER
@@ -185,7 +186,9 @@ DELUXE_INITIALIZE_BALL:
         STAA DELUXE_SPINNER_VALUE_MASK
 ; The canonical player restore at C500 has already loaded the retained orbit
 ; value into 1044. Keep its low-nibble value in Deluxe RAM, then set the live
-; low nibble to all-off while the new ball begins at orbit inactive.
+; low nibble to all-off while the new ball begins at orbit inactive. The later
+; canonical register-48 reset at C555 also resets this hidden copy when recall
+; is off; capturing here alone would retain the previous ball's value.
         LDAA SHARED_ORBIT_VALUE_LAMP_STATE
         ANDA #$0f
         STAA DELUXE_ORBIT_VALUE_STATE
@@ -501,6 +504,8 @@ DELUXE_UPDATE_ORBIT_SPECIAL_VISIBILITY:
 ; $10C2 bit $10 is the live XOR mask used by the periodic lamp flasher, not a
 ; suitable hidden qualification store. Show it only while either orbit is the
 ; active Deluxe collect and the retained value is the terminal 100,000 state.
+; 10A0 bit 20 belongs to the active player's saved record: once collected it
+; blocks this Special for the rest of that player's game, across all balls.
         LDAA DELUXE_COLLECT_STATE
         ANDA #DELUXE_COLLECT_STATE_MASK
         CMPA #DELUXE_COLLECT_DUAL_ORBIT+DELUXE_COLLECT_ACTIVE
@@ -589,8 +594,8 @@ DELUXE_COMPARE_CALLED_BALL_ID:
         RTS
 
 DELUXE_AWARD_AND_ADVANCE_CALLED_BALL_SCORE:
-; The active byte stores displayed 500-point units: 1-10 corresponds to the
-; requested 5K-50K playfield range after Deluxe's divide-by-ten score scale.
+; The active byte counts 5K playfield units: 1-10 represents 5K-50K.
+; These counts are independent of the display scale (500-5,000 by default).
 ; Award the current value through the CHAMP multiplier, then add one unit
 ; (5K playfield) until the value saturates at 50K. Treat zero from an older
 ; saved game/NVRAM image as the initial value.
@@ -627,48 +632,48 @@ DELUXE_AWARD_UNCALLED_POOL_BALL:
         JMP DELUXE_AWARD_SCALED_2500
 
 DELUXE_START_NORMAL_BALL_SCORE_DISPLAY:
-; Build 250, 500, or 750 in the canonical seven-byte display format. Bytes
+; Build original 2,500/5,000/7,500 units, then apply the shared scale policy. Bytes
 ; are ordered ones through millions and carry the digit in their high nibble.
         PSHA
         PSHB
         PSHX
         JSR DELUXE_BEGIN_SUNK_BALL_SCORE_DISPLAY
         CLR DELUXE_SUNK_BALL_SCORE_DIGITS+0
-        LDAA #$50
-        STAA DELUXE_SUNK_BALL_SCORE_DIGITS+1
-        LDAA #$20
-        STAA DELUXE_SUNK_BALL_SCORE_DIGITS+2
+        CLR DELUXE_SUNK_BALL_SCORE_DIGITS+1
+        LDD #$5020
+        STD DELUXE_SUNK_BALL_SCORE_DIGITS+2
+        NOP
         LDAA #DELUXE_SCORE_DISPLAY_BLANK_DIGIT
-        STAA DELUXE_SUNK_BALL_SCORE_DIGITS+3
         STAA DELUXE_SUNK_BALL_SCORE_DIGITS+4
         STAA DELUXE_SUNK_BALL_SCORE_DIGITS+5
         STAA DELUXE_SUNK_BALL_SCORE_DIGITS+6
+        dc.b $01,$01,$01
         LDAA CHAMP_COMPLETION_STATE
         BITA #$20
         BNE DELUXE_FORMAT_NORMAL_BALL_TRIPLE
         BITA #$10
         BEQ DELUXE_NORMAL_BALL_SCORE_READY
-; Double: 500.
-        CLR DELUXE_SUNK_BALL_SCORE_DIGITS+1
+; Double: 5,000 before scaling.
+        CLR DELUXE_SUNK_BALL_SCORE_DIGITS+2
         LDAA #$50
-        STAA DELUXE_SUNK_BALL_SCORE_DIGITS+2
+        STAA DELUXE_SUNK_BALL_SCORE_DIGITS+3
         BRA DELUXE_NORMAL_BALL_SCORE_READY
 DELUXE_FORMAT_NORMAL_BALL_TRIPLE:
-; Triple: 750.
+; Triple: 7,500 before scaling.
         LDAA #$70
-        STAA DELUXE_SUNK_BALL_SCORE_DIGITS+2
+        STAA DELUXE_SUNK_BALL_SCORE_DIGITS+3
 DELUXE_NORMAL_BALL_SCORE_READY:
-        JSR DELUXE_APPLY_SUNK_BALL_SCORE_DISPLAY
+        JSR DELUXE_SCALE_AND_APPLY_SUNK_BALL_SCORE_DISPLAY
         PULX
         PULB
         PULA
         RTS
 
 DELUXE_START_CALLED_BALL_SCORE_DISPLAY:
-; Input A is the active Called ball score in displayed 500-point units (1-10).
+; Input A counts original 5,000-point Called ball units (1-10).
 ; Multiply it by the same authoritative 1x/2x/3x CHAMP state used by the
-; scoring helper, convert the resulting award to displayed hundreds, and append
-; two zeroes. The maximum formatted award is 15,000 at 50K playfield and 3x.
+; scoring helper, encode the amount in thousands, then apply the shared scale.
+; The original-unit maximum is 150,000 at 50K playfield and 3x.
         PSHA
         PSHB
         PSHX
@@ -687,20 +692,20 @@ DELUXE_CALLED_BALL_DISPLAY_TRIPLE:
         LDAA #$03
 DELUXE_CALLED_BALL_DISPLAY_MULTIPLY:
         MUL
-; D is now 1-30 half-thousands. It fits in B, so multiply by five to obtain
-; displayed hundreds before formatting the decimal digits.
+; D is now 1-30 units of 5,000. Multiply by five for original-unit
+; thousands before formatting. The policy adapter handles display scaling.
         LDAA #$05
         MUL
         STD DELUXE_SUNK_BALL_SCORE_BINARY_WORK
         JSR DELUXE_BEGIN_SUNK_BALL_SCORE_DISPLAY
-; The award is always an integral number of hundreds.
+; The original-unit award is always an integral number of thousands.
         CLR DELUXE_SUNK_BALL_SCORE_DIGITS+0
         CLR DELUXE_SUNK_BALL_SCORE_DIGITS+1
         CLR DELUXE_SUNK_BALL_SCORE_DIGITS+2
         CLR DELUXE_SUNK_BALL_SCORE_DIGITS+3
         CLR DELUXE_SUNK_BALL_SCORE_DIGITS+4
+        CLR DELUXE_SUNK_BALL_SCORE_DIGITS+5
         LDAA #DELUXE_SCORE_DISPLAY_BLANK_DIGIT
-        STAA DELUXE_SUNK_BALL_SCORE_DIGITS+5
         STAA DELUXE_SUNK_BALL_SCORE_DIGITS+6
 
 DELUXE_CALLED_BALL_DISPLAY_HUNDREDS_LOOP:
@@ -708,33 +713,33 @@ DELUXE_CALLED_BALL_DISPLAY_HUNDREDS_LOOP:
         SUBD #$0064
         BCS DELUXE_CALLED_BALL_DISPLAY_HUNDREDS_DONE
         STD DELUXE_SUNK_BALL_SCORE_BINARY_WORK
-        LDAA DELUXE_SUNK_BALL_SCORE_DIGITS+4
+        LDAA DELUXE_SUNK_BALL_SCORE_DIGITS+5
         ADDA #$10
-        STAA DELUXE_SUNK_BALL_SCORE_DIGITS+4
+        STAA DELUXE_SUNK_BALL_SCORE_DIGITS+5
         BRA DELUXE_CALLED_BALL_DISPLAY_HUNDREDS_LOOP
 DELUXE_CALLED_BALL_DISPLAY_HUNDREDS_DONE:
-        LDAA DELUXE_SUNK_BALL_SCORE_DIGITS+4
+        LDAA DELUXE_SUNK_BALL_SCORE_DIGITS+5
         BNE DELUXE_CALLED_BALL_DISPLAY_TENS_LOOP
         LDAA #DELUXE_SCORE_DISPLAY_BLANK_DIGIT
-        STAA DELUXE_SUNK_BALL_SCORE_DIGITS+4
+        STAA DELUXE_SUNK_BALL_SCORE_DIGITS+5
 
 DELUXE_CALLED_BALL_DISPLAY_TENS_LOOP:
         LDD DELUXE_SUNK_BALL_SCORE_BINARY_WORK
         SUBD #$000A
         BCS DELUXE_CALLED_BALL_DISPLAY_TENS_DONE
         STD DELUXE_SUNK_BALL_SCORE_BINARY_WORK
-        LDAA DELUXE_SUNK_BALL_SCORE_DIGITS+3
+        LDAA DELUXE_SUNK_BALL_SCORE_DIGITS+4
         ADDA #$10
-        STAA DELUXE_SUNK_BALL_SCORE_DIGITS+3
+        STAA DELUXE_SUNK_BALL_SCORE_DIGITS+4
         BRA DELUXE_CALLED_BALL_DISPLAY_TENS_LOOP
 DELUXE_CALLED_BALL_DISPLAY_TENS_DONE:
-        LDAA DELUXE_SUNK_BALL_SCORE_DIGITS+4
+        LDAA DELUXE_SUNK_BALL_SCORE_DIGITS+5
         CMPA #DELUXE_SCORE_DISPLAY_BLANK_DIGIT
         BNE DELUXE_CALLED_BALL_DISPLAY_ONES
-        LDAA DELUXE_SUNK_BALL_SCORE_DIGITS+3
+        LDAA DELUXE_SUNK_BALL_SCORE_DIGITS+4
         BNE DELUXE_CALLED_BALL_DISPLAY_ONES
         LDAA #DELUXE_SCORE_DISPLAY_BLANK_DIGIT
-        STAA DELUXE_SUNK_BALL_SCORE_DIGITS+3
+        STAA DELUXE_SUNK_BALL_SCORE_DIGITS+4
 DELUXE_CALLED_BALL_DISPLAY_ONES:
         LDAB DELUXE_SUNK_BALL_SCORE_BINARY_WORK+1
         TBA
@@ -742,8 +747,8 @@ DELUXE_CALLED_BALL_DISPLAY_ONES:
         ASLA
         ASLA
         ASLA
-        STAA DELUXE_SUNK_BALL_SCORE_DIGITS+2
-        JSR DELUXE_APPLY_SUNK_BALL_SCORE_DISPLAY
+        STAA DELUXE_SUNK_BALL_SCORE_DIGITS+3
+        JSR DELUXE_SCALE_AND_APPLY_SUNK_BALL_SCORE_DISPLAY
         PULX
         PULB
         PULA
@@ -984,7 +989,7 @@ DELUXE_BEGIN_BALL_BONUS_DISPLAY:
         LDAA CREDIT_DISPLAY_TENS
         STAA DELUXE_SAVED_CREDIT_DISPLAY_TENS
         LDAA DELUXE_COMPLETED_EIGHT_BALL_RACKS
-        JSR DELUXE_SHOW_COUNT_ON_CREDIT_DISPLAY
+        JSR DELUXE_SHOW_AND_SETTLE_BONUS_COUNT
         PULB
 ; Execute C765's displaced setup call and let its RTS return to C768.
         JMP $c84b
@@ -1005,8 +1010,9 @@ DELUXE_COUNT_DISPLAY_TENS_LOOP:
         INCB
         BRA DELUXE_COUNT_DISPLAY_TENS_LOOP
 DELUXE_COUNT_DISPLAY_DIGITS_READY:
-; The interrupt uses the high nibble of each display byte: 1069 is the ones
-; digit and 106A is the tens digit. Shift each binary digit into that nibble.
+; The interrupt uses the high nibble of each credit-display byte: 106C is
+; ones, 106D is tens, matching canonical F738's STX $106C. 1069-106A belong
+; to ball/match status and must not receive the bonus count. Shift each digit.
         ASLA
         ASLA
         ASLA
@@ -1026,7 +1032,7 @@ DELUXE_SHOW_BALL_COUNT_AFTER_RACK_BONUS:
 ; rack total with the number of B-A-L-L letters earned, then perform C75C's
 ; displaced load for the canonical transition into the second bonus phase.
         LDAA DELUXE_COMPLETED_BALL_LETTERS
-        JSR DELUXE_SHOW_COUNT_ON_CREDIT_DISPLAY
+        JSR DELUXE_SHOW_AND_SETTLE_BONUS_COUNT
         LDAA $10b9
         RTS
 
@@ -2182,9 +2188,9 @@ DELUXE_PERIODIC_FINALIZE:
 ; Retain the displaced award-display tick, then continuously reassert the
 ; non-audio state tuple established by the canonical Extra Ball action at
 ; C24D: $009A bit 6 clear with bit 7 retained, and $103A bits 0-1 clear.
-; Ball-transition code may rewrite these after C521, so the normal ~60 Hz
+; Ball-transition code may rewrite these after C521, so the normal ~120 Hz
 ; gameplay cadence is the first reliable point at which to keep them armed.
-        JSR DELUXE_UPDATE_SUNK_BALL_SCORE_DISPLAY
+        JSR DELUXE_TICK_AWARD_DISPLAY_60HZ
         LDAA DELUXE_STACKED_EXTRA_BALLS
         BEQ DELUXE_PERIODIC_FINALIZE_DONE
         LDAA GAME_TURN_STATE_FLAGS
@@ -2282,9 +2288,10 @@ DELUXE_BALL_LETTER_AWARDS_DONE:
 DELUXE_AWARD_SCALED_2500:
 ; CC85 calls here for every E-I-G-H-T target hit. Pool-ball first sinks also
 ; tail-call here when they do not match the currently spoken ball. Apply
-; Deluxe's global divide-by-ten score scale to the 2,500 playfield value: one
-; multiplier-aware 50-point award plus two multiplier-aware 100-point units
-; produces displayed scores of 250 / 500 / 750 at 1x / 2x / 3x. The later
+; Queue the original 2,500 playfield value: one multiplier-aware 500-point
+; award plus two multiplier-aware 1,000-point units. Legacy helper names
+; describe their default displayed values; scaling occurs at F425 and produces
+; 250 / 500 / 750 at 1x / 2x / 3x. The later
 ; already-sunk pool-ball path remains at D034 and still drives the physical
 ; 5,000 lamp effect independently. This eight-byte helper was relocated into
 ; the remaining expansion space to preserve all established fixed addresses.

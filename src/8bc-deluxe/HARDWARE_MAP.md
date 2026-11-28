@@ -56,6 +56,17 @@ separate from the saved rule-state slots described below.
 | 3 | `1054-105A` |
 | 4 | `105B-1061` |
 
+The two auxiliary numeric displays use distinct output buffers, also with
+ones first and digits in the high nibble:
+
+| Display | Output buffer | Evidence |
+| --- | --- | --- |
+| Ball in play / match / service status | `1069-106A` | Canonical `F4F3`, `F7F8`; controlled libpinmame digit-write probe |
+| Credits | `106C-106D` | Canonical credit refresh `F735-F738`; controlled libpinmame digit-write probe |
+
+Stored credit accounting remains at `1627-1628`; changing the credit output
+buffer does not change the number of credits.
+
 ### U4 RAM: canonical per-player record slots
 
 The canonical record selector at `C5C3` assigns each player a **complete
@@ -77,7 +88,7 @@ speculative game-rule meaning.
 
 | Slot offset | Player 1 | Player 2 | Player 3 | Player 4 | Stored content |
 | ---: | --- | --- | --- | --- | --- |
-| `+0` | `10C7` | `10D4` | `10E1` | `10EE` | Copy of live byte `10A0`; exact feature meaning remains untraced |
+| `+0` | `10C7` | `10D4` | `10E1` | `10EE` | Copy of live byte `10A0`, including mask `$20` for this player's collected orbit Special; other bits remain partly untraced |
 | `+1` | `10C8` | `10D5` | `10E2` | `10EF` | Sunk pool balls 1-7 from `10C3` |
 | `+2` | `10C9` | `10D6` | `10E3` | `10F0` | Copy of live byte `10BE`; exact feature meaning remains untraced |
 | `+3` | `10CA` | `10D7` | `10E4` | `10F1` | Saucer/bonus progression from `10C1` |
@@ -94,7 +105,7 @@ speculative game-rule meaning.
 ### U4 RAM: Deluxe allocation
 
 Deluxe begins at `10FB`, the first byte after all four canonical slots. Its
-currently reserved envelope ends at `1157`. Persistent per-player values use
+currently reserved envelope ends at `1158`. Persistent per-player values use
 parallel arrays; active-player mirrors and temporary work remain shared.
 
 | Address | Storage role | Meaning |
@@ -111,13 +122,13 @@ parallel arrays; active-player mirrors and temporary work remain shared.
 | `1105` | Bonus working state | B-A-L-L countdown, reloaded for each bonus-multiplier pass |
 | `1106-1109` | Persistent per-player array | Completed-rack counters for Players 1-4 |
 | `110A-110D` | Persistent per-player array | Completed B-A-L-L-letter counters for Players 1-4 |
-| `110E` | Active-player mirror | Selected player's Called ball progression in displayed 500-point units (`1-10` = playfield `5,000-50,000`) |
+| `110E` | Active-player mirror | Selected player's Called ball progression in playfield 5,000-point units (`1-10` = `5,000-50,000`) |
 | `110F-1112` | Persistent per-player array | Called ball progressions for Players 1-4 |
 | `1113` | Lamp-overlay state | Called-ball lamp ID whose reversible flash overlay is applied |
 | `1114` | Timer | Temporary spinner-value preview countdown |
 | `1115` | Timer | Temporary orbit-value preview countdown after a right-orbit collect |
 | `1116` | Sound context | Nonzero only around a terminal right-orbit Special so the common sound hook sends `$6F` twice |
-| `1117-1118` | Timer | Big-endian 16-bit spinner-collecting inactivity countdown; reloaded to `$0258` by each registered pulse |
+| `1117-1118` | Timer | Big-endian 16-bit spinner-collecting inactivity countdown; each lit pulse reloads register 52's seconds at 120 ticks/second (zero selects 12 seconds) |
 | `1119-111E` | Lamp-output scratch | Six-byte Phase-B copy for player-specific rack/B-A-L-L "more" blinks |
 | `111F-1125` | Display-overlay scratch | Seven-digit sunk-ball award in canonical ones-first display format |
 | `1126` | Timer | Sunk-ball award display countdown |
@@ -137,6 +148,7 @@ parallel arrays; active-player mirrors and temporary work remain shared.
 | `1151-1154` | Persistent per-player array | Remembered H/A/M skill-shot target for Players 1-4 (`02` H, `04` A, `08` M) |
 | `1155` | Current ball | Active H/A/M skill-shot target; zero after the opportunity ends |
 | `1156-1157` | Timer | Big-endian countdown for the current target's approximately two-second dwell |
+| `1158` | Timer divider | Shared normalized phase for 60 Hz orbit/spinner previews and sunk-ball score display |
 
 The active-player mirrors at `1100`, `1104`, and `110E` are loaded from the
 selected player's array entries when the canonical restore path finishes and

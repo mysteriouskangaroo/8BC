@@ -83,7 +83,7 @@ START_BALL_STATE:
         STAA $10c2                   ; $C54D: $B7,$10,$C2
         LDAA $1044                   ; $C550: $B6,$10,$44
         ORAA #$1f                    ; $C553: $8A,$1F
-        STAA $1044                   ; $C555: $B7,$10,$44
+        JSR DELUXE_RESET_UNRECALLED_ORBIT_VALUE ; $C555: synchronize hidden value after register-48 reset
         LDAA #$11                    ; $C558: $86,$11
         LDAB $1682                   ; $C55A: $F6,$16,$82
         COMB                         ; $C55D: $53
@@ -298,10 +298,10 @@ PULSE_ONE_DROP_TARGET_RESET_COIL:
         dc.b $3B,$43,$B4,$10,$C3,$B7,$10,$C3,$8D,$68,$F6,$10,$3D,$B6,$10,$C3 ; $C7CD data/unclassified
         dc.b $2A,$07,$C4,$7F,$F7,$10,$3D,$20,$05,$CA,$80,$F7,$10,$3D,$BD,$C9 ; $C7DD data/unclassified
         dc.b $45,$26,$5A                                     ; $C7ED original score-gate tail
-        LDX #$1000                                          ; $C7F0: scaled first part of the pool-ball bonus
-        JSR ADD_LOW_BCD_SCORE                               ; $C7F3: add 1,000 instead of 10,000
-        LDX #$500                                           ; $C7F6: scaled second part of the pool-ball bonus
-        JSR ADD_LOW_BCD_SCORE                               ; $C7F9: add 500 instead of 5,000
+        LDX #$1                                             ; $C7F0: original 10,000-point part
+        JSR ADD_HIGH_BCD_SCORE                              ; $C7F3: shared scale boundary at F425
+        LDX #$5000                                          ; $C7F6: original 5,000-point part
+        JSR ADD_LOW_BCD_SCORE                               ; $C7F9: shared scale boundary at F425
         dc.b $86                                             ; $C7FC original LDAA opcode
         dc.b $37,$BD,$C2,$7E,$F6,$10,$BB,$BD,$C9,$19,$20,$B4 ; $C7FD original per-ball bonus loop tail
         JMP DELUXE_PROCESS_COMPLETED_RACK_BONUS               ; $C809: use the RAM rack count instead of the three-state lamp encoding
@@ -340,8 +340,8 @@ PULSE_ONE_DROP_TARGET_RESET_COIL:
         dc.b $B6,$10,$45,$85,$04,$26,$07,$8A,$04,$B7,$10,$45,$8D,$1A,$B6,$10 ; $C8D9 data/unclassified
         dc.b $45,$85,$08,$26,$07,$8A,$08,$B7,$10,$45,$8D,$0C,$B6,$10,$45,$85 ; $C8E9 data/unclassified
         dc.b $10,$26,$1A,$8A,$10,$B7,$10,$45,$BD,$C9,$45,$26,$10 ; $C8F9 original final E-I-G-H-T-letter test
-        LDX #$1000                                          ; $C906: scale the direct 10,000-point bonus unit to 1,000
-        JSR ADD_LOW_BCD_SCORE                               ; $C909: bonus bypasses APPLY_PENDING_SCORE
+        LDX #$1                                             ; $C906: original 10,000-point bonus unit
+        JSR ADD_HIGH_BCD_SCORE                              ; $C909: shared scale boundary at F425
         dc.b $86,$38,$BD,$C2,$7E                             ; $C90C original bonus sound
         LDAB #DELUXE_EIGHT_BONUS_LETTER_DELAY                ; $C911: nearest integer to 75% of prior Deluxe delay
         dc.b $BD,$C9,$19,$39                                 ; $C913 original delay call and return

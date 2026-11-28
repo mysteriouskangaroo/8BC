@@ -17,8 +17,9 @@ param([string]$Tree, [string]$VpmZip, [string]$ObserveTo)
 # 1,000-point E-I-G-H-T step (src/8bc-deluxe/asm/modules/
 # 10_game_state_and_drop_reset.asm $C7FC, $C90C). The completed-rack portion
 # is the score change from the drain to the frame before the first $38 (or to
-# the end of the bonus when no $38 is played); the rack phase is the frames
-# from the first $37 to that point.
+# the end of the bonus when no $38 is played). The stable count-display
+# window spans the first through last $37, including every multiplier pass.
+# The later gap before $38 is the legitimate changeover to the letter count.
 # Clauses of gamerules.md "Required gameplay verification" checked here
 # (tools/tests/Test-DeluxeCoverage.ps1):
 # Clause: Complete at least four 8-ball racks
@@ -89,7 +90,7 @@ function Measure-Bonus {
     $addr = Get-EbcRamAddress "ScoreBuffer$p"
     $read = { $t = Get-EbcScoreBufferText $addr; if ($t -eq '') { [long]0 } else { [long]$t } }
     $r = [PSCustomObject]@{ Multiplier = (Get-LitMultiplier); Partial = (Get-SunkCount); Before = (& $read); CreditsBefore = (Get-EbcCredits)
-                            CreditShownBefore = (Get-EbcDisplayText (Get-EbcNames).Displays.Credits); Frames = @{}; Commands = @(); First37 = -1; RackEnd = -1; End = -1 }
+                            CreditShownBefore = (Get-EbcDisplayText (Get-EbcNames).Displays.Credits); StatusBefore = (Get-EbcDisplayText (Get-EbcNames).Displays.Status); Frames = @{}; Commands = @(); First37 = -1; Last37 = -1; RackEnd = -1; End = -1 }
     $seen = Get-EbcEventCount
     $sol = Get-EbcSolenoid 'Outhole'
     Set-EbcSwitch -Number (Get-EbcSwitch 'Outhole') -Closed $true
@@ -108,6 +109,7 @@ function Measure-Bonus {
     $s37 = @($r.Commands | Where-Object { $_.B -eq $SoundRackStep })
     if (-not $s37.Count) { throw 'the bonus played no $37' }
     $r.First37 = $s37[0].F
+    $r.Last37 = $s37[-1].F
     $steps = @($r.Commands | Where-Object { $_.F -ge $r.First37 -and $_.B -in @($SoundRackStep, $SoundLetterStep) })
     $after = @($r.Commands | Where-Object { $_.F -ge $steps[-1].F -and $_.B -notin @($SoundRackStep, $SoundLetterStep) } | Select-Object -First 1)
     if (-not $after.Count) { throw 'no command after the last bonus step' }
@@ -154,22 +156,19 @@ Test-EbcItem -Name 'Six completed racks give 72,000/144,000/216,000/360,000 at 1
     Assert-EbcEqual -Expected '1x 2x 3x 5x' -Actual $mults -What 'multipliers lit at the four drains'
     Assert-EbcEqual -Expected $want -Actual $seen -What 'completed-rack portion at each drain'
 }
-# The 5x drain: five rack passes, from the first $37 to the frame before the
-# B-A-L-L phase (the status display changes on the frame before the first $38).
+# The 5x drain: every frame from the first through last rack award, across
+# all five passes. The count changes in the gap before the first letter award.
 $five = @($drains | Where-Object { $_.Multiplier -eq 5 })[0]
-$rackFrames = @($five.Frames.Keys | Where-Object { $_ -ge $five.First37 -and $_ -lt $five.RackEnd } | Sort-Object)
+$rackFrames = @($five.Frames.Keys | Where-Object { $_ -ge $five.First37 -and $_ -le $five.Last37 } | Sort-Object)
 $shownDuring = @($rackFrames | ForEach-Object { $five.Frames[$_].Credit } | Select-Object -Unique)
 $statusDuring = @($rackFrames | ForEach-Object { $five.Frames[$_].Status } | Select-Object -Unique)
 Write-Output ("INFO {0}/rack-bonus :: 5x rack phase ({1} frames): credit display [{2}], status display [{3}]" -f $Tree, $rackFrames.Count, ($shownDuring -join ', '), ($statusDuring -join ', '))
 Test-EbcItem -Name 'During the rack bonus the credit display shows 06 for six completed racks and stays stable through every multiplier pass' -Doc "$Doc; $Pool" -Body {
-    Assert-EbcEqual -Expected @($RackCountShown) -Actual $shownDuring -What ("credit display (GameNames Displays.Credits) on every frame from the first `$37 to the B-A-L-L phase, 5x drain (status display showed [{0}])" -f ($statusDuring -join ', '))
+    Assert-EbcEqual -Expected @($RackCountShown) -Actual $shownDuring -What 'credit display on every frame from first through last $37 across all multiplier passes'
+    Assert-EbcEqual -Expected @($five.StatusBefore) -Actual $statusDuring -What 'ball/match status is not used for bonus counts'
 }
-# While mismatch "credit display shows 06" stands, this item cannot fail on
-# the display: the ROM never changes the credit display (index 4), so its
-# restore is vacuous and only the credit RAM part tests anything. If the
-# user rules that the doc's "credit display" is the status display (index
-# 5, RAM 1069/106A, where the ROM shows the counts), this item must read
-# index 5 instead.
+# Check the credit display (index 4, RAM 106C-106D) after the bonus overlay,
+# independently of the stored credit accounting. Status uses 1069-106A.
 Test-EbcItem -Name 'After the B-A-L-L bonus the credit display restores the exact prior credit count, and credits are unchanged' -Doc "$Doc; $Pool" -Body {
     $seen = @($drains | ForEach-Object { $d = $_; $last = ($d.Frames.Keys | Sort-Object)[-1]
         $creditsSeen = @($d.Frames.Values | ForEach-Object { $_.Credits } | Select-Object -Unique) -join ','

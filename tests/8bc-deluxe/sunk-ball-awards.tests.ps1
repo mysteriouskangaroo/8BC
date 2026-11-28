@@ -264,9 +264,10 @@ Test-EbcItem -Name "The award blinks for about three seconds (timing window: $Bl
 # Sinks a new ball with drop group $Group and closes the outhole on the frame
 # the award first shows on all three other displays, then reads every frame
 # to the next serve. Frames count from the sink's switch closure. The bonus
-# begins on the first rise of the scorer's score with the pending queue
-# (0094-0099) already empty: the sink's own award posts through that queue,
-# the end-of-ball bonus bypasses it (gamerules.md "Deluxe score scale").
+# begins at its first rack-step sound ($37), emitted after the first bonus
+# addition at C7FD. An empty pending queue does not prove bonus has begun:
+# its last unit is decremented before the BCD adder finishes, and that gap
+# can cross a video-frame boundary. The step sound identifies actual bonus.
 # -HoldTimer rewrites the overlay timer to $HoldTicks every frame while
 # draining, so only the drain can end the overlay.
 function Measure-DrainDuringBlink([string]$Group, [switch]$HoldTimer) {
@@ -275,7 +276,6 @@ function Measure-DrainDuringBlink([string]$Group, [switch]$HoldTimer) {
     $pre = @{}; foreach ($o in $others) { $pre[$o] = Get-BufferOf $o }
     $outhole = Get-EbcSwitch 'Outhole'; $serveSol = Get-EbcSolenoid 'Outhole'
     $sink = Get-EbcSwitch $Group
-    $pendingAt = Get-EbcRamAddress 'PENDING_SCORE_10S'
     $f0 = Get-EbcFrame
     Set-EbcSwitch -Number $sink -Closed $true; Step-EbcFrames -Frames 4; Set-EbcSwitch -Number $sink -Closed $false
     $first = -1
@@ -289,16 +289,12 @@ function Measure-DrainDuringBlink([string]$Group, [switch]$HoldTimer) {
     Set-EbcSwitch -Number $outhole -Closed $true
     $closed = (Get-EbcFrame) - $f0
     $bonus = -1; $restored = -1; $served = -1
-    $last = [long](Get-BufferOf $p); $wasEmpty = $false
     while ($served -lt 0) {
         if ((Get-EbcFrame) - $f0 -gt 6000) { throw 'no serve within 6000 frames of the sink' }
         if ($HoldTimer -and $restored -lt 0 -and $bonus -lt 0) { Write-EbcRam -Address $OverlayTimer -Bytes @($HoldTicks) }
         Step-EbcFrames -Frames 1
         $now = (Get-EbcFrame) - $f0
-        $b = Get-BufferOf $p; $score = if ($b -eq '') { 0 } else { [long]$b }
-        if ($bonus -lt 0 -and $wasEmpty -and $score -gt $last) { $bonus = $now }
-        $last = $score
-        $wasEmpty = @(Read-EbcRam -Address $pendingAt -Count 6 | Where-Object { $_ -ne 0 }).Count -eq 0
+        if ($bonus -lt 0 -and @(Get-EbcEvents -Since $seen | Where-Object { $_ -match '^\d+ snd \d+ 55$' }).Count) { $bonus = $now }
         $back = @($others | Where-Object { (Get-BufferOf $_) -eq $pre[$_] }).Count -eq $others.Count
         if ($back -and $restored -lt 0) { $restored = $now } elseif (-not $back) { $restored = -1 }
         if (@(Get-EbcEvents -Since $seen | Where-Object { $_ -match "^\d+ sol $serveSol 1$" }).Count) { $served = $now }

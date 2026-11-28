@@ -161,7 +161,7 @@ function Measure-Bonus {
     $read = { $t = Get-EbcScoreBufferText $addr; if ($t -eq '') { [long]0 } else { [long]$t } }
     $sunk = Get-EbcSunkBalls
     $r = [PSCustomObject]@{ Player = $p; Multiplier = [int](Read-EbcByte $EarnedMultiplier); Racks = $script:Racks[$p]; Partial = @(0..6 | Where-Object { $sunk -band (1 -shl $_) }).Count
-                            Words = $script:Words[$p]; Letters = $script:Lit[$p].Count; Before = (& $read); Frames = @{}; RackTotal = 0; BallTotal = 0; BallPhase = @() }
+                            Words = $script:Words[$p]; Letters = $script:Lit[$p].Count; Before = (& $read); StatusBefore = (Get-EbcDisplayText (Get-EbcNames).Displays.Status); Frames = @{}; RackTotal = 0; BallTotal = 0; BallPhase = @() }
     $seen = Get-EbcEventCount
     $sol = Get-EbcSolenoid 'Outhole'
     Set-EbcSwitch -Number (Get-EbcSwitch 'Outhole') -Closed $true
@@ -185,9 +185,15 @@ function Measure-Bonus {
     $r.RackTotal = $r.Frames[$start].Score - $r.Before
     $r.BallTotal = $r.Frames[$end[0].F].Score - $r.Frames[$start].Score
     $s37 = @($cmds | Where-Object { $_.B -eq $SoundRackStep })
-    $rackFrom = if ($s37.Count) { $s37[0].F } else { $start }
-    $r | Add-Member -NotePropertyName RackPhase -NotePropertyValue @($r.Frames.Keys | Where-Object { $_ -ge $rackFrom -and $_ -lt $start } | Sort-Object | ForEach-Object { $r.Frames[$_] })
-    $r.BallPhase = @($r.Frames.Keys | Where-Object { $_ -ge $start -and $_ -lt $end[0].F } | Sort-Object | ForEach-Object { $r.Frames[$_] })
+    # Stable display windows include every frame between the first and last
+    # actual award in each phase. The changeover gap is where the displayed
+    # count changes, and the cleanup after the last $38 restores real credits.
+    $rackDisplayFrames = @()
+    if ($s37.Count) {
+        $rackDisplayFrames = @($r.Frames.Keys | Where-Object { $_ -ge $s37[0].F -and $_ -le $s37[-1].F } | Sort-Object | ForEach-Object { $r.Frames[$_] })
+    }
+    $r | Add-Member -NotePropertyName RackPhase -NotePropertyValue $rackDisplayFrames
+    $r.BallPhase = @($r.Frames.Keys | Where-Object { $_ -ge $s38[0].F -and $_ -le $s38[-1].F } | Sort-Object | ForEach-Object { $r.Frames[$_] })
     $r
 }
 function Get-Shown($Frames, [string]$What) { @($Frames | ForEach-Object { $_.$What } | Select-Object -Unique) }
@@ -254,6 +260,7 @@ Test-EbcItem -Name 'Five B-A-L-L letters contribute 25,000 plus 1,000 per partia
 $first = $drains[0]
 Write-Output ("INFO {0}/ball-bonus :: player 1's 1x B-A-L-L phase: credit display [{1}], status display [{2}]" -f $Tree, ((Get-Shown $first.BallPhase 'Credit') -join ', '), ((Get-Shown $first.BallPhase 'Status') -join ', '))
 Test-EbcItem -Name 'After the rack bonus the credit display changes to 05 for five B-A-L-L letters' -Doc "$Doc; $BallDoc" -Body {
+    Assert-EbcEqual -Expected @($first.StatusBefore) -Actual @(Get-Shown $first.BallPhase 'Status') -What 'ball/match status during letter bonus'
     Assert-EbcEqual -Expected @($FiveShown) -Actual @(Get-Shown $first.BallPhase 'Credit') -What ("credit display (GameNames Displays.Credits) through player 1's B-A-L-L phase (status display showed [{0}])" -f ((Get-Shown $first.BallPhase 'Status') -join ', '))
 }
 
@@ -287,6 +294,8 @@ Test-EbcItem -Name 'In a four-player game Player 1''s next ball restores 04 rack
 }
 Write-Output ("INFO {0}/ball-bonus :: player 1's ball-2 bonus: rack phase credit display [{1}], status display [{2}]; B-A-L-L phase credit display [{3}], status display [{4}]" -f $Tree, ((Get-Shown $p1.RackPhase 'Credit') -join ', '), ((Get-Shown $p1.RackPhase 'Status') -join ', '), ((Get-Shown $p1.BallPhase 'Credit') -join ', '), ((Get-Shown $p1.BallPhase 'Status') -join ', '))
 Test-EbcItem -Name 'In a four-player game Player 1''s next ball shows 04 racks and then 05 B-A-L-L letters on the credit display' -Doc "$Doc; $BallDoc; $Pool" -Body {
+    Assert-EbcEqual -Expected @($p1.StatusBefore) -Actual @(Get-Shown $p1.RackPhase 'Status') -What 'ball/match status during rack bonus'
+    Assert-EbcEqual -Expected @($p1.StatusBefore) -Actual @(Get-Shown $p1.BallPhase 'Status') -What 'ball/match status during letter bonus'
     Assert-EbcEqual -Expected "rack phase [$FourShown]; B-A-L-L phase [$FiveShown]" -Actual ("rack phase [{0}]; B-A-L-L phase [{1}]" -f ((Get-Shown $p1.RackPhase 'Credit') -join ', '), ((Get-Shown $p1.BallPhase 'Credit') -join ', ')) -What "credit display (GameNames Displays.Credits) during player 1's ball-2 bonus"
 }
 Test-EbcItem -Name 'Both blink indications resume only on Player 1''s turn; every other player''s inserts are steady for only their own totals' -Doc "$Doc; $BallDoc; $Pool" -Body {

@@ -118,7 +118,7 @@ $canonicalPlayerRecordCount = 4
 $canonicalPlayerRecordEnd = $canonicalPlayerRecordStart +
     ($canonicalPlayerRecordStride * $canonicalPlayerRecordCount) - 1
 $deluxeRamStart = Get-DasmSymbolAddress 'DELUXE_COLLECT_STATE'
-$deluxeRamEnd = Get-DasmSymbolAddress 'DELUXE_CHAMP_SKILL_TIMER_LOW'
+$deluxeRamEnd = Get-DasmSymbolAddress 'DELUXE_PREVIEW_CLOCK_PHASE'
 if ($deluxeRamStart -ne ($canonicalPlayerRecordEnd + 1)) {
     throw "Deluxe RAM must begin at $('$' + ($canonicalPlayerRecordEnd + 1).ToString('X4')) immediately after the four canonical player slots; found $('$' + $deluxeRamStart.ToString('X4'))."
 }
@@ -141,6 +141,8 @@ $deluxeHookChecks = @(
     @{ Address = 0xD3A6; Bytes = [byte[]](0x86, 0x0E, 0xC6, 0x0A, 0xBD, 0xF5, 0xC2, 0xC6, 0x0C, 0x7E, 0xC9, 0x19); Name = 'canonical timed knocker pulse and recovery delay retained' }
     @{ Address = 0xD415; Opcode = 0xBD; Target = 'DELUXE_TICK_CHAMP_SKILL_SHOT'; Name = 'periodic H/A/M skill-shot timer' }
     @{ Address = 0xD418; Opcode = 0xBD; Target = 'DELUXE_PERIODIC_FINALIZE'; Name = 'periodic stacked Extra Ball same-turn latch guard' }
+    @{ Address = 0xD3D7; Opcode = 0x7E; Target = 'DELUXE_DIVIDE_PREVIEW_CLOCK'; Name = 'shared 60 Hz lamp-preview divider' }
+    @{ Address = (Get-DasmSymbolAddress 'DELUXE_PERIODIC_FINALIZE'); Opcode = 0xBD; Target = 'DELUXE_TICK_AWARD_DISPLAY_60HZ'; Name = 'award display uses shared 60 Hz preview phase' }
     @{ Address = 0xC220; Bytes = [byte[]](0xFF, 0x00, 0x8B, 0xFE, 0x10, 0x1D, 0xE5, 0x00, 0x26, 0x06, 0xEA, 0x00, 0xE7, 0x00, 0x20, 0x02, 0x86, 0x20); Name = 'canonical award-history qualifier restored' }
     @{ Address = 0xC239; Opcode = 0xBD; Target = 'DELUXE_PREPARE_EXTRA_BALL_ACTION'; Name = 'common stacked Extra Ball request' }
     @{ Address = 0xC23C; Bytes = [byte[]](0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01); Name = 'stacked Extra Ball request fixed-address padding' }
@@ -169,6 +171,8 @@ $deluxeHookChecks = @(
     @{ Address = 0xC4F6; Opcode = 0xBD; Target = 'DELUXE_BEGIN_BALL'; Name = 'stacked Extra Ball consume and rearm' }
     @{ Address = 0xC4F9; Bytes = [byte[]](0x01, 0x01); Name = 'stacked Extra Ball ball-start fixed-address padding' }
     @{ Address = 0xC521; Opcode = 0xBD; Target = 'DELUXE_INITIALIZE_BALL'; Name = 'new-ball initialization' }
+    @{ Address = 0xC545; Bytes = [byte[]](0xB6, 0x16, 0x8D, 0x85, 0x10, 0x26, 0x0C); Name = 'canonical register-48 recall selection retained' }
+    @{ Address = 0xC555; Opcode = 0xBD; Target = 'DELUXE_RESET_UNRECALLED_ORBIT_VALUE'; Name = 'recall-off resets hidden orbit value after player restore' }
     @{ Address = 0xC529; Bytes = [byte[]](0x20);             Name = 'original spinner preset bypass' }
     @{ Address = 0xC5B5; Opcode = 0xBD; Target = 'DELUXE_LOAD_ORBIT_STATE_FOR_SAVE'; Name = 'retained orbit-value player save' }
     @{ Address = 0xC603; Opcode = 0xBD; Target = 'DELUXE_RESTORE_ACTIVE_PLAYER_BONUS_COUNTERS'; Name = 'active-player Deluxe bonus-record restore' }
@@ -188,8 +192,8 @@ $deluxeHookChecks = @(
     @{ Address = 0xC9A6; Bytes = [byte[]](0xB6, 0x10, 0xC0, 0x84, 0x30); Name = 'multiplier-aware variable-thousands award entry' }
     @{ Address = 0xCAE4; Opcode = 0x7E; Target = 'DELUXE_ACCEPT_NEW_CHAMP_LETTER'; Name = 'C/P-only anti-shatz CHAMP acceptance gate' }
     @{ Address = 0xCADD; Opcode = 0x7E; Target = 'DELUXE_HANDLE_CHAMP_LANE_AFTER_SCORE'; Name = 'H/A/M ball-start skill-shot gate' }
-    @{ Address = 0xC7F0; Bytes = [byte[]](0xCE, 0x10, 0x00, 0xBD, 0xF4, 0x11, 0xCE, 0x05, 0x00, 0xBD, 0xF4, 0x11); Name = 'scaled 1,500-point pool-ball drain bonus' }
-    @{ Address = 0xC906; Bytes = [byte[]](0xCE, 0x10, 0x00, 0xBD, 0xF4, 0x11); Name = 'scaled 1,000-point E-I-G-H-T drain-bonus unit' }
+    @{ Address = 0xC7F0; Bytes = [byte[]](0xCE, 0x00, 0x01, 0xBD, 0xF4, 0x1C, 0xCE, 0x50, 0x00, 0xBD, 0xF4, 0x11); Name = 'original-unit 15,000 pool-ball bonus through shared scale' }
+    @{ Address = 0xC906; Bytes = [byte[]](0xCE, 0x00, 0x01, 0xBD, 0xF4, 0x1C); Name = 'original-unit 10,000 E-I-G-H-T bonus through shared scale' }
     @{ Address = 0xCA3B; Opcode = 0x7E; Target = 'DELUXE_HANDLE_SPINNER'; Name = 'spinner switch handler' }
     @{ Address = 0xCC85; Opcode = 0xBD; Target = 'DELUXE_AWARD_SCALED_2500'; Name = 'scaled 2,500-point E-I-G-H-T target award' }
     @{ Address = 0xCC91; Opcode = 0x7E; Target = 'DELUXE_RECORD_NEW_EIGHT_LETTER'; Name = 'new E-I-G-H-T letter spinner advancement' }
@@ -211,13 +215,17 @@ $deluxeHookChecks = @(
     @{ Address = 0xD069; Opcode = 0x7E; Target = 'DELUXE_HANDLE_HOLE_STATE'; Name = 'saucer progression handler' }
     @{ Address = 0xD0B4; Opcode = 0xBD; Target = 'DELUXE_FINISH_HOLE_ANIMATION'; Name = 'extended saucer multiplier lamp restore' }
     @{ Address = 0xD0B7; Bytes = [byte[]](0x01, 0x01); Name = 'saucer lamp hook fixed-address padding' }
-    @{ Address = 0xF3B2; Bytes = [byte[]](0xCE, 0x00, 0x01); Name = 'canonical 10-point queue maps to displayed 1' }
-    @{ Address = 0xF3C4; Bytes = [byte[]](0xCE, 0x00, 0x10); Name = 'canonical 100-point queue maps to displayed 10' }
-    @{ Address = 0xF3D6; Bytes = [byte[]](0xCE, 0x01, 0x00); Name = 'canonical 1,000-point queue maps to displayed 100' }
-    @{ Address = 0xF3E8; Bytes = [byte[]](0xCE, 0x10, 0x00); Name = 'canonical 10,000-point queue maps to displayed 1,000' }
-    @{ Address = 0xF3EB; Bytes = [byte[]](0x20, 0x24); Name = 'scaled 1,000 uses low BCD addend half' }
-    @{ Address = 0xF3FA; Bytes = [byte[]](0xCE, 0x00, 0x01); Name = 'canonical 100,000-point queue maps to displayed 10,000' }
-    @{ Address = 0xF40C; Bytes = [byte[]](0xCE, 0x00, 0x10); Name = 'canonical 1,000,000-point queue maps to displayed 100,000' }
+    @{ Address = 0xF3B2; Bytes = [byte[]](0xCE, 0x00, 0x10); Name = 'original 10-point queue unit' }
+    @{ Address = 0xF3C4; Bytes = [byte[]](0xCE, 0x01, 0x00); Name = 'original 100-point queue unit' }
+    @{ Address = 0xF3D6; Bytes = [byte[]](0xCE, 0x10, 0x00); Name = 'original 1,000-point queue unit' }
+    @{ Address = 0xF3E8; Bytes = [byte[]](0xCE, 0x00, 0x01); Name = 'original 10,000-point queue unit' }
+    @{ Address = 0xF3EB; Bytes = [byte[]](0x20, 0x2F); Name = 'original 10,000 uses high BCD addend half' }
+    @{ Address = 0xF3FA; Bytes = [byte[]](0xCE, 0x00, 0x10); Name = 'original 100,000-point queue unit' }
+    @{ Address = 0xF425; Opcode = 0xBD; Target = 'DELUXE_PREPARE_SCORE_ADDEND'; Name = 'single score scale boundary for gameplay and bonus' }
+    @{ Address = 0xF738; Bytes = [byte[]](0xFF, 0x10, 0x6C); Name = 'canonical credit-display destination retained' }
+    @{ Address = (Get-DasmSymbolAddress 'DELUXE_COUNT_DISPLAY_DIGITS_READY'); Bytes = [byte[]](0x48, 0x48, 0x48, 0x48, 0xB7, 0x10, 0x6C, 0x17, 0x48, 0x48, 0x48, 0x48, 0xB7, 0x10, 0x6D); Name = 'bonus count targets the credit output digits' }
+    @{ Address = (Get-DasmSymbolAddress 'DELUXE_GET_SCORE_SCALE_MODE'); Bytes = [byte[]](0x86, 0x01, 0x39); Name = 'shared divide-by-ten default policy' }
+    @{ Address = 0xF40C; Bytes = [byte[]](0xCE, 0x01, 0x00); Name = 'original 1,000,000-point queue unit' }
 )
 foreach ($check in $deluxeHookChecks) {
     if ($check.PointerTarget) {
@@ -324,6 +332,11 @@ $report = @(
     "Shared saucer/B-A-L-L truth-table cases: $sharedBallAwardStateCaseCount (PASS)"
     "Deluxe adjustment ROM: $('$' + $adjustmentsStart.ToString('X4'))-$('$' + ($adjustmentsEnd - 1).ToString('X4')) (non-overlap PASS)"
     'Spinner register 52: 0-60 seconds; 0 uses 12 seconds; 120 ticks/second'
+    'Shared score scale: original-unit gameplay and bonus converge at F425; popup formatters share divide-by-ten policy'
+    'Visual previews: shared divide-by-two phase at 1158; orbit/spinner lamps and sunk-ball award countdowns run at 60 Hz'
+    'Bonus count display: 106C-106D (credits); 1069-106A ball/match status and 1627-1628 stored credits are untouched'
+    'Bonus count transition: 24 ticks at 120 Hz before each phase; per-award countdown delays are unchanged'
+    'Orbit register 48: recall-off resets live/hidden value at C555; per-player per-game Special latch is preserved'
     $vectorLines
 )
 

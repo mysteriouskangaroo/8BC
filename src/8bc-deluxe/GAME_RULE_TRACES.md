@@ -104,15 +104,26 @@ physical lamp names represented by these two gate bits have not yet been
 traced through the schematic, so they remain unnamed.
 
 When the gate passes, `CA1B` adds one unit to the lowest pending-score digit
-at `0094`. The canonical ROM displays that unit as 10 points; Deluxe's common
-transfer at `F38C` deliberately maps it to **1 displayed point**. Every higher
-pending class is likewise shifted down one decimal position. `FA1A` carries
-decimal overflow through `0094-0098`, and `F38C` transfers the pending amount
-into the active player's displayed score over subsequent main-loop passes.
-The end-of-ball bonus is the exception to this queue path: its calls at
-`C7F0-C7FB` and `C906-C90B` feed the BCD score adder directly, so Deluxe also
-scales those constants from 10,000 + 5,000 to 1,000 + 500 per pool ball and
-from 10,000 to 1,000 per E-I-G-H-T bonus step.
+at `0094`. This remains an original-unit 10-point queue. `FA1A` carries
+decimal overflow through `0094-0098`, and `F38C` transfers pending units
+through the original low/high BCD adders at `F411`/`F41C` over main-loop passes.
+Both adders converge at `F425`, where `DELUXE_PREPARE_SCORE_ADDEND` applies
+the shared scale policy to the packed BCD addend at `0087-008A`. A four-bit
+logical right shift removes one decimal digit, so 10 becomes **1 displayed
+point**, before the unchanged addition and seven-digit score encoding.
+End-of-ball calls at `C7F0-C7FB` and `C906-C90B` use the same boundary with
+original 10,000 + 5,000 per pool ball and 10,000 per E-I-G-H-T bonus step.
+They no longer need separately scaled constants.
+
+`modules/76_deluxe_score_scale.asm` owns the scale operation and its policy
+entry, `DELUXE_GET_SCORE_SCALE_MODE`. The latter currently returns divide-by-ten
+unconditionally; no operator register is implemented. Temporary sunk-ball and
+Called ball formatters build original-unit digits, then use the same policy
+through an adapter for their unpacked seven-digit display representation.
+Periodic redraws bypass that adapter to avoid repeated division. Thresholds
+and saved high scores already contain displayed units and never enter the
+award conversion; a future register needs an explicit policy for existing
+records when the scale changes.
 
 This trace establishes a reusable analysis pattern for the other playfield
 switches: locate the event bit, resolve its `C011` table entry, follow the
@@ -197,6 +208,17 @@ to update and display it. Expiry, the `C765` end-of-ball bonus entry, or
 temporary display values. A second sink while active retains the original
 backup, replaces the formatted value, and reloads the full timer, preventing an
 overlay from being saved as another player's real score.
+
+`C14E` runs twice per 60 Hz libpinmame frame. The shared visual-clock phase at
+`1158` divides those calls by two for the spinner preview (`1114`), orbit
+preview (`1115`), and sunk-ball score overlay (`1126`). This gives the byte
+timers their intended roughly three-second duration and bit-4 blink cadence.
+Previously they decremented on every callback and ended after about 90 frames.
+The phase is normalized to bit 0 on every call, so older saved RAM cannot
+leave it stuck. Spinner register 52's 16-bit scoring timer, startup-music and
+skill-shot guards, and the Extra Ball continuation still run at 120 Hz.
+The new tail hooks preserve fixed addresses and do not change hardware I/O
+refresh, interrupt timing constants, switch scanning or solenoid pulse code.
 
 The visual call indication uses the same authoritative `10C4` ID and hooks the
 original lamp-flash block at `C1AC`, after its established divider and gameplay
@@ -326,8 +348,21 @@ value step.
 At the terminal 100,000 state, the orbit Special remains hidden while the
 numeric arrow value is previewed because the collect has already moved to the
 spinner. The canonical `10A0` already-collected latch is deliberately not
-restored, so a left-side collection cannot repeat the original Special during
-the same ball even though the arrow value itself remains at the terminal state.
+cleared, so collection cannot repeat the original Special during that player's
+game even though the arrow value itself remains at the terminal state. `C591`
+saves `10A0` at offset zero of that player's 13-byte record, and `C5D8`
+restores it on the next turn. Other players retain their own latch values.
+The new-game initializer clears `10A0` at `C4A8` and saves fresh records for
+all players. Later balls, Extra Balls, and register-48 value resets never
+clear the collected bit.
+
+Register 48's canonical check at `C545-C54A` runs after Deluxe's `C521`
+initializer captured the restored orbit value in `10FF`. With recall off,
+`C555` resets the live `1044` nibble, so its Deluxe continuation must also
+reset `10FF`; otherwise activation restores the previous ball's hidden value.
+With recall on, the canonical branch bypasses this reset and preserves each
+player's restored value. The continuation preserves the shared upper bonus
+bits and leaves the per-player Special latch untouched.
 
 ## Saucer multiplier progression and 100,000 relight qualification
 
@@ -472,6 +507,32 @@ preview begins with a complete visible phase. This is output state only: the swi
 handler continues to authorize the accumulated award solely from `10FB`, so a
 spinner pulse during the preview follows the unlit 10-point path. Activating
 spinner clears `1114` before displaying `10FE` steadily.
+
+## End-of-ball bonus count display
+
+The `C765` bonus entry saves the credit output at `106C-106D` in `1102-1103`
+and formats the current player's completed rack count there. All rack bonus
+passes use that same count. The `C75C` continuation replaces it with the
+completed B-A-L-L letter count; after the entire `C859` phase returns, the
+`C762` continuation restores the saved credit display. Stored credit accounting
+at `1627-1628` is never used as overlay scratch.
+
+The original Deluxe constants incorrectly named `1069-106A` as the credit
+display. Those bytes drive ball/match/service status, so the requested counts
+appeared on status while the real credit display retained its credit value.
+Canonical `F735-F738` and a controlled libpinmame digit-write probe establish
+`106C-106D` as the credit output; the test display indices were correct.
+
+Digit scanning and segment persistence make the rendered display lag the
+digit RAM. A controlled `04` to `05` transition produces `09` briefly in
+libpinmame; measured transitions settle within eight frames. Both bonus phases
+therefore publish their count, then wait 24 ticks of the canonical `100E`
+timer (120 Hz, roughly 0.2 seconds) before the first award. This happens once
+per phase, outside all multiplier passes, leaving per-award cadence unchanged.
+Display checks span the first through last award of each phase. The gap
+between the final rack award and first letter award is the count changeover,
+and the interval after the final letter award is credit restoration; neither
+belongs to a stable bonus-count display window.
 
 ## Special knocker at maximum credits
 

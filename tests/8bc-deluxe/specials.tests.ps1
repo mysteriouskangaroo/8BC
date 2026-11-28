@@ -12,8 +12,8 @@ param([string]$Tree, [string]$VpmZip, [string]$ObserveTo)
 #     already-collected latch (10A0 bit 20) stays set on later balls of the
 #     same game, on Deluxe and on the original ROM
 #     (tests/compare/original-vs-deluxe-orbit-special-later-ball.tests.ps1),
-#     so it is collected once per game. The doc says the latch blocks a relight
-#     only "during the same ball" ("Left orbit"); the item for that FAILs.
+#     so each player may collect it once per game, independently of the other
+#     players. Later balls and Extra Balls do not reset that player's latch.
 #   Left and right outlane: 3x only (lit only by CHAMP completion 5, which
 #     keeps 3x), on two balls. Collecting either outlane turns both off
 #     (measured; manual p. 1-11).
@@ -243,16 +243,13 @@ Test-EbcItem -Name 'The original special award and knocker behavior still occur 
     $want = @($r | ForEach-Object { $six = if ($_.Route -eq '120K') { 0 } else { $SoundsPerSpecial }; "$($_.Route) at $($_.Special.M)x: credits +$CreditsPerSpecial, knocks $KnocksPerSpecial, `$6F $six; without the special: credits +0, knocks 0, `$6F 0" })
     Assert-EbcEqual -Expected $want -Actual $seen -What 'replay credit, knocker pulses and Special sounds per collecting hit'
 }
-Test-EbcItem -Name 'The orbit special is collected again on a later ball (the 10A0 latch blocks a relight only during the same ball)' -Doc "$Doc; src/8bc-deluxe/gamerules.md ""Left orbit""; $Specials" -Body {
-    # "Left orbit": "The original already-collected latch in $10A0 bit $20
-    # prevents it from being relit after collection during the same ball."
-    # The next ball's active left collect at the recalled 100,000 should
-    # therefore collect the Special again: 10,000 plus 25,000 at 1x, a credit
-    # and a knock. The original ROM also keeps the latch on later balls
-    # (tests/compare/original-vs-deluxe-orbit-special-later-ball), so this
-    # FAIL is a doc/ROM mismatch that the original shares.
+Test-EbcItem -Name 'The same player cannot collect another orbit Special on a later ball of the same game' -Doc "$Doc; src/8bc-deluxe/gamerules.md ""Left orbit""; $Specials" -Body {
+    # Recall preserves the 100,000 arrow value, while this player's latch
+    # suppresses another Special for the entire game. Only the ordinary
+    # 10,000 displayed orbit award remains at 1x.
     $seen = "next ball: shows $laterShown, score $($later.Score) at $($later.M)x, credits +$($later.Credits), knocks $($later.Knocks)"
-    $want = "next ball: shows $Terminal, score $($Terminal / 10 + $Additional[1]) at 1x, credits +$CreditsPerSpecial, knocks $KnocksPerSpecial"
+    $want = "next ball: shows $Terminal, score $($Terminal / 10) at 1x, credits +0, knocks 0"
     Assert-EbcEqual -Expected $want -Actual $seen -What 'active left collect at the recalled 100,000 after ball 1''s orbit Special'
+    Assert-EbcEqual -Expected 0 -Actual $later.Sixf -What 'no repeat Special sound on the later ball'
 }
 Complete-EbcTests

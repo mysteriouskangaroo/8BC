@@ -118,5 +118,10 @@ DELUXE_RESUME_SPECIAL_AWARD:
         LDX #$165F
         JMP $C1DE
 
+        include "modules/76_deluxe_score_scale.asm"
+        include "modules/77_deluxe_preview_clock.asm"
+        include "modules/78_deluxe_bonus_display.asm"
+        include "modules/79_deluxe_orbit_recall.asm"
+
 DELUXE_ADJUSTMENTS_END:
         ds.b $FFF0-DELUXE_ADJUSTMENTS_END,$FF

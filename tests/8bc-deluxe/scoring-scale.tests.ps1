@@ -228,4 +228,28 @@ Test-EbcItem -Name 'Game 3: extra balls are awarded at 200,000 and 370,000' -Doc
     $want = @("${FirstExtraBall}: +0 credits, Served player 1 ball 1", "${SecondExtraBall}: +0 credits, Served player 1 ball 1", 'no threshold: Served player 1 ball 2')
     Assert-EbcEqual -Expected $want -Actual $seen -What 'credits and the next serve after each threshold'
 }
+Test-EbcItem -Name 'Every original-unit queue class and a mixed decimal carry retain the divide-by-ten total' -Doc $Doc -Seeded -Body {
+    # Exercise the highest queues without thousands of physical switch hits.
+    # Seed only pending original-unit awards, then let normal game execution
+    # drain them through the score adder and display refresh.
+    $pendingAt = Get-EbcRamAddress 'PENDING_SCORE_10S'
+    foreach ($case in @(
+        @{ Units = @(1,0,0,0,0,0); Original = 10 },
+        @{ Units = @(0,1,0,0,0,0); Original = 100 },
+        @{ Units = @(0,0,1,0,0,0); Original = 1000 },
+        @{ Units = @(0,0,0,1,0,0); Original = 10000 },
+        @{ Units = @(0,0,0,0,1,0); Original = 100000 },
+        @{ Units = @(0,0,0,0,0,1); Original = 1000000 },
+        @{ Units = @(9,8,7,6,5,4); Original = 4567890 }
+    )) {
+        Assert-EbcEqual -Expected @(0,0,0,0,0,0) -Actual (Read-EbcRam -Address $pendingAt -Count 6) -What 'pending queue before injection'
+        $before = Get-Buffer
+        Write-EbcRam -Address $pendingAt -Bytes $case.Units
+        Step-EbcFrames -Frames 240
+        Assert-EbcEqual -Expected @(0,0,0,0,0,0) -Actual (Read-EbcRam -Address $pendingAt -Count 6) -What "pending queue after $($case.Original) original points"
+        $expected = $before + $case.Original / 10
+        Assert-EbcEqual -Expected $expected -Actual (Get-Buffer) -What 'stored score after queue drain'
+        Assert-EbcEqual -Expected $expected -Actual (Get-EbcScore -Player (Get-EbcCurrentPlayer)) -What 'refreshed player display'
+    }
+}
 Complete-EbcTests

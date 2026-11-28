@@ -9,15 +9,15 @@ PIA1_PORTA_OR_DDRA                           equ $0040
 PIA1_CRA                                     equ $0041
 PIA1_PORTB_OR_DDRB                           equ $0042
 PIA1_CRB                                     equ $0043
-; Deluxe applies every queued award at one tenth of the canonical value. The
-; queue addresses are unchanged, but their displayed decimal places shift down
-; one position so the previously unused ones digit becomes meaningful.
-PENDING_SCORE_1S                             equ $0094
-PENDING_SCORE_10S                            equ $0095
-PENDING_SCORE_100S                           equ $0096
-PENDING_SCORE_1000S                          equ $0097
-PENDING_SCORE_10000S                         equ $0098
-PENDING_SCORE_100000S                        equ $0099
+; Pending awards retain original playfield/manual units. The shared scale
+; boundary at F425 converts the final BCD addend, including direct bonus.
+; Display units never change the meaning or addresses of these queues.
+PENDING_SCORE_10S                             equ $0094
+PENDING_SCORE_100S                            equ $0095
+PENDING_SCORE_1000S                           equ $0096
+PENDING_SCORE_10000S                          equ $0097
+PENDING_SCORE_100000S                         equ $0098
+PENDING_SCORE_1000000S                        equ $0099
 WORK_RAM_U4_6116_START                       equ $1000
 PENDING_SOUND_COMMAND                        equ $1024
 SWITCH_EVENTS_STROBE0                        equ $1026
@@ -129,6 +129,9 @@ DELUXE_PLAYER_CHAMP_SKILL_TARGETS                  equ $1151
 DELUXE_CHAMP_SKILL_ACTIVE_TARGET                   equ $1155
 DELUXE_CHAMP_SKILL_TIMER                           equ $1156
 DELUXE_CHAMP_SKILL_TIMER_LOW                       equ $1157
+; Shared divider for the three visual previews. Only bit 0 is used; each
+; periodic call normalizes it, so no saved-RAM initialization is required.
+DELUXE_PREVIEW_CLOCK_PHASE                        equ $1158
 
 GAME_TURN_STATE_FLAGS                             equ $009A
 EXTRA_BALL_SAME_TURN_STATE                         equ $80
@@ -151,8 +154,11 @@ PLAYER_SCORE_DISPLAY_END                      equ $1062
 ; authoritative CHAMP playfield multiplier before normalizing pending score.
 AWARD_B_THOUSAND_WITH_PLAYFIELD_MULTIPLIER   equ $C9A6
 
-CREDIT_DISPLAY_ONES                          equ $1069
-CREDIT_DISPLAY_TENS                          equ $106A
+; Canonical F735-F738 copies the real credit digits from 1627-1628 to
+; 106C-106D. 1069-106A instead drive ball/match/service status (F4F3/F7F8).
+; The bonus overlay must use the credit output buffer, never credit accounting.
+CREDIT_DISPLAY_ONES                          equ $106C
+CREDIT_DISPLAY_TENS                          equ $106D
 
 DELUXE_COLLECT_LOCATION_MASK                 equ $03
 DELUXE_COLLECT_ACTIVE                        equ $04
@@ -202,11 +208,12 @@ DELUXE_SPINNER_5000_LAMP                     equ $80
 DELUXE_SPINNER_ALL_VALUE_LAMPS               equ $E0
 DELUXE_SPINNER_DEFAULT_SECONDS              equ 12
 DELUXE_SPINNER_TICKS_PER_SECOND             equ 120
-; $BF is about 3.2 seconds at this tick rate and begins bit 4 at the start of
+; Visual timers use the shared 60 Hz divider, independently of the 120 Hz
+; spinner scoring window above. $BF is about 3.2 seconds and begins bit 4 at the start of
 ; a complete visible blink phase instead of entering halfway through one.
 DELUXE_SPINNER_PREVIEW_TICKS                 equ $BF
 DELUXE_ORBIT_PREVIEW_TICKS                   equ DELUXE_SPINNER_PREVIEW_TICKS
-; The gameplay periodic hook runs at about 60 Hz. $B4 is roughly three
+; The divided visual timer step runs at about 60 Hz. $B4 is roughly three
 ; seconds; bit 4 supplies a clearly visible roughly half-second blink cycle.
 DELUXE_SUNK_BALL_SCORE_DISPLAY_TICKS          equ $B4
 ; DELUXE_PERIODIC_TICK runs twice per 60 Hz video frame in libpinmame.
@@ -221,6 +228,9 @@ DELUXE_SCORE_DISPLAY_BACKUP_OFFSET            equ DELUXE_SUNK_BALL_SCORE_DISPLAY
 ; Original C77D selects $03 for its fastest pool-ball multiplier pass.
 ; Use that cadence for every partial/completed rack, down to the last ball.
 DELUXE_RACK_BONUS_STEP_DELAY                 equ $03
+; Allow a complete digit refresh and segment decay before the first award
+; of each phase. 100E runs at 120 Hz: 24 ticks is about 0.2 seconds.
+DELUXE_BONUS_DISPLAY_SETTLE_TICKS            equ 24
 DELUXE_BALL_BONUS_PASS_DELAY                 equ $0c
 DELUXE_BALL_BONUS_STEP_DELAY                 equ $06
 DELUXE_EIGHT_BONUS_LETTER_DELAY              equ $07
