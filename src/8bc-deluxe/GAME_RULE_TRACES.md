@@ -534,6 +534,23 @@ between the final rack award and first letter award is the count changeover,
 and the interval after the final letter award is credit restoration; neither
 belongs to a stable bonus-count display window.
 
+## Quiet transition into end-of-ball bonus
+
+The matrix dispatcher at `E63A` selects the Outhole handler through `C011`:
+`F8A8` waits for the accepted drain, then calls `C615` through the pointer at
+`C098`. The score gate and speech adjustment lead to the original `$65`
+Scratch callout at `C62D-C631`. Originally, `C632-C636` then sent `$2A`, the
+same effect selected by the right orbit at `CB4F`, before `C637` called the
+bonus setup at `C71D`. This extra effect could squeal before countdown.
+
+Deluxe replaces only the five-byte `LDAA #$2A` / `JSR $C27E` with NOPs.
+The drain sound, speech adjustment, Scratch callout, lamp setup, bonus steps
+(`$37` for pool balls and `$38` for letters), and ball transition remain on
+their existing paths. The change does not alter the sound transport, interrupt,
+PIA, or solenoid timing helpers. Tests exercise empty, pool-only, and
+pool-plus-letter bonuses with speech enabled and disabled, including the
+last-ball drain, and require no `$2A` command throughout each drain.
+
 ## Special knocker at maximum credits
 
 All confirmed Special routes converge at `C1DB`, including the direct-entry

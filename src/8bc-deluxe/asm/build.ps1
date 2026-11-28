@@ -179,6 +179,8 @@ $deluxeHookChecks = @(
     @{ Address = 0xC75C; Opcode = 0xBD; Target = 'DELUXE_SHOW_BALL_COUNT_AFTER_RACK_BONUS'; Name = 'B-A-L-L-count credit-display transition' }
     @{ Address = 0xC762; Opcode = 0x7E; Target = 'DELUXE_RUN_BALL_BONUS_AND_RESTORE_CREDITS'; Name = 'B-A-L-L bonus and credit-display restore' }
     @{ Address = 0xC765; Opcode = 0xBD; Target = 'DELUXE_BEGIN_BALL_BONUS_DISPLAY'; Name = 'rack-count credit-display override' }
+    @{ Address = 0xC62D; Bytes = [byte[]](0x86, 0x65, 0xBD, 0xC2, 0x7E); Name = 'preserved drain Scratch callout' }
+    @{ Address = 0xC632; Bytes = [byte[]](1, 1, 1, 1, 1, 0xBD, 0xC7, 0x1D); Name = 'quiet drain transition into original bonus setup' }
     @{ Address = 0xC776; Opcode = 0x7E; Target = 'DELUXE_RUN_RACK_BONUS_MULTIPLIER'; Name = 'extended rack-bonus multiplier dispatcher' }
     @{ Address = 0xC7A6; Opcode = 0xBD; Target = 'DELUXE_BEGIN_BONUS_PASS'; Name = 'completed-rack bonus-pass setup' }
     @{ Address = 0xC809; Opcode = 0x7E; Target = 'DELUXE_PROCESS_COMPLETED_RACK_BONUS'; Name = 'completed-rack bonus loop' }

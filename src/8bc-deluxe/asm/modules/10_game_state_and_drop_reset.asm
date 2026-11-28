@@ -165,7 +165,16 @@ START_BALL_STATE:
         dc.b $39                                             ; $C606 unconfirmed: RTS
         dc.b $B6,$10,$A0,$84,$7F,$B7,$10,$A0,$BD,$D0,$E3,$7E,$C5,$8C,$B6,$00 ; $C607 data/unclassified
         dc.b $9A,$85,$80,$27,$1E,$BD,$F4,$DF,$26,$19,$B6,$16,$8D,$85,$40,$27 ; $C617 data/unclassified
-        dc.b $0A,$FE,$10,$B5,$26,$FB,$86,$65,$BD,$C2,$7E,$86,$2A,$BD,$C2,$7E ; $C627 data/unclassified
+        dc.b $0A,$FE,$10,$B5,$26,$FB,$86,$65,$BD,$C2,$7E ; $C627 original speech-delay branch and Scratch callout
+; F8A8 accepts the Outhole switch, then calls C615 through pointer C098.
+; Keep the speech-controlled $65 call at C62D-C631. The following original
+; $2A command is also the right-orbit effect and squeals before bonus begins.
+; Remove only that sound call; C637 still starts the full bonus sequence.
+        NOP                                                 ; $C632 removed LDAA #$2A / JSR $C27E
+        NOP
+        NOP
+        NOP
+        NOP
         dc.b $BD,$C7,$1D                                     ; $C637 data/unclassified
         dc.b $7E,$F7,$17                                     ; $C63A unconfirmed: JMP $f717
         dc.b $F6,$00,$9A                                     ; $C63D unconfirmed: LDAB.w $009a
