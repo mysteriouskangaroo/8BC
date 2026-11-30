@@ -78,15 +78,17 @@ so. Activating the ones digit does not change Match probability or presentation.
   completed-rack calculation originally used only the two 120K/240K lamp bits
   in `$1044`, which can encode no more than three completed racks.
 - New pool balls are recorded in `$10C3`; their first-sink path is `$CE07`.
-  Its 2,500 playfield value follows Deluxe's divide-by-ten score scale, awarding
+  The canonical game awards 500. Deluxe raises the uncalled base value to
+  2,500, then applies its divide-by-ten score scale, awarding
   250 displayed points through the current playfield multiplier unless it is
   the currently called ball. It activates the current Deluxe collect location,
   but it is separate from the E-I-G-H-T targets and does not advance the
   spinner value.
 - Switches 33-37 are the five dedicated E, I, G, H, and T stand-up targets.
   They share the original handler at `$CC7C`, whose active-low collected-letter
-  state is `$1045`. Their 2,500 playfield value follows Deluxe's divide-by-ten
-  score scale, so every target hit awards 250 displayed points through the
+  state is `$1045`. The canonical game awards 500 per hit. Deluxe raises that
+  base value to 2,500, then applies its divide-by-ten score scale, so every
+  target hit awards 250 displayed points through the
   current playfield multiplier. A target hit clears its corresponding bit only
   if that letter was not already collected. When all five letters are
   collected, the original handler awards the next BALL letter and rearms
@@ -226,12 +228,11 @@ completion milestones, or the C/P anti-shatz latch.
   the printed 10,000 value. A higher retained orbit value is preserved.
 - During any active orbit stage, switch 13 awards **double** the shared
   orbit value shown by the lit arrows and runs the original fast upward arrow-chase
-  collect animation. Before the value is maxed, its existing sound command
-  `$2A` is sent twice back-to-back before scoring and the chase, distinguishing
-  an advance-plus-collect from an ordinary right-orbit hit. At the terminal
-  value, `$29` replaces `$2A` before the switch sound is queued; after the gate,
-  the path preserves the same B state used by the working left-orbit collect
-  sound instead of forcing another selector. The terminal collector sends
+  collect animation. Its existing sound command `$2A` is sent twice
+  back-to-back before scoring and the chase for every active collect,
+  including at the printed 100,000 value and after the player's orbit Special
+  has been collected. This sound identifies the double-value award.
+  When the terminal collector awards the player's orbit Special, it sends
   `$6F` twice consecutively ("Super, Super"). The Special points, original
   adjustment-controlled award, knocker, collected latch, and lamp cleanup each
   run once.
@@ -247,6 +248,11 @@ completion milestones, or the C/P anti-shatz latch.
   collect feature, and the advance uses one `$2A` right-orbit sound. If the
   retained value is already 100,000/Special, the hit does not advance or start
   a preview; it awards only 500 with the ordinary inactive `$31` sound.
+
+The spinner scoring window is live state for the current ball. Every newly
+served ball clears it, including an Extra Ball and a change of player. Each
+player's first qualified pulse must start a fresh full timeout; another
+player's previous timer must never shorten it or leave the spinner lamps lit.
 
 ## Hole / saucer
 

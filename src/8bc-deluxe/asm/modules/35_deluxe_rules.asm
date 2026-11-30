@@ -351,20 +351,10 @@ DELUXE_SCORE_THUMPER_3000:
 
 DELUXE_HANDLE_ORBIT:
 ; CB4F/CB53 select sound $2A/$29 for right/left before reaching this routine.
-; A maxed right orbit must use the left orbit's collect-only sound. Substitute
-; $29 before the common gate can queue $2A, then branch explicitly back to the
-; right-side rule path after the gate. Otherwise, the common gate stores the
-; original selector at 1024 and overwrites B while testing the score-enable
+; The common gate stores the original selector at 1024 and overwrites B while
+; testing the score-enable
 ; lamp bits, so use that stored command to identify the side. A failed gate
 ; still unwinds this call exactly as it did in the original.
-        CMPB #RIGHT_ORBIT_ACTIVE_SOUND_COMMAND
-        BNE DELUXE_QUEUE_ORBIT_SOUND
-        LDAA DELUXE_ORBIT_VALUE_STATE
-        BNE DELUXE_QUEUE_ORBIT_SOUND
-        LDAB #LEFT_ORBIT_ACTIVE_SOUND_COMMAND
-        JSR QUEUE_SOUND_AND_CHECK_SCORE_GATE
-        BRA DELUXE_HANDLE_RIGHT_ORBIT
-DELUXE_QUEUE_ORBIT_SOUND:
         JSR QUEUE_SOUND_AND_CHECK_SCORE_GATE
         LDAA PENDING_SOUND_COMMAND
         CMPA #$29
@@ -424,26 +414,18 @@ DELUXE_SCORE_ACTIVE_RIGHT_ORBIT:
 ; 100,000/Special terminal state.
 ; Send the existing right-orbit command twice back-to-back before scoring and
 ; the chase. C27E clobbers B, so reload the selector for the second send inside
-; DELUXE_RUN_ORIGINAL_LIT_ORBIT. At the terminal value, there is no advance to
-; announce: use the left orbit's single collect sound instead, then let the
-; Special sound hook send $6F twice while award processing remains canonical.
-        LDAA DELUXE_ORBIT_VALUE_STATE
-        BEQ DELUXE_RUN_TERMINAL_RIGHT_ORBIT
+; DELUXE_RUN_ORIGINAL_LIT_ORBIT. Use this double-value sound at every value,
+; including 100,000. Set the right-collect context around the same call so
+; any actual Special collection still sends "Super" twice and awards once.
+; Below 100,000, or after that player's Special was collected, the canonical
+; handler never invokes the Special hook, so no terminal-value branch is needed.
+        LDAA #$01
+        STAA DELUXE_DOUBLE_RIGHT_ORBIT_SPECIAL_SOUND
         LDAA #RIGHT_ORBIT_ACTIVE_SOUND_COMMAND
         JSR $c27e
         LDAB #RIGHT_ORBIT_ACTIVE_SOUND_COMMAND
         BSR DELUXE_RUN_ORIGINAL_LIT_ORBIT
-        BRA DELUXE_AFTER_RIGHT_ORBIT_SCORE
-DELUXE_RUN_TERMINAL_RIGHT_ORBIT:
-; Mark only the canonical terminal collection reached by this right rollover.
-; The context-aware sound hook sends "Super" twice. The canonical Special
-; points, adjustment-controlled award, knocker, latch, and lamp cleanup still
-; run exactly once.
-        LDAA #$01
-        STAA DELUXE_DOUBLE_RIGHT_ORBIT_SPECIAL_SOUND
-        BSR DELUXE_RUN_ORIGINAL_LIT_ORBIT
         CLR DELUXE_DOUBLE_RIGHT_ORBIT_SPECIAL_SOUND
-DELUXE_AFTER_RIGHT_ORBIT_SCORE:
         BSR DELUXE_ADVANCE_ORBIT_VALUE_EXTRA_STEP
 DELUXE_FINISH_ACTIVE_ORBIT_WITH_PREVIEW:
         LDAA DELUXE_COLLECT_STATE
@@ -570,6 +552,11 @@ DELUXE_SEND_UNLIT_ORBIT_SOUND:
 
 DELUXE_ADVANCE_UNLIT_RIGHT_ORBIT_TRAMPOLINE:
         JMP DELUXE_ADVANCE_UNLIT_RIGHT_ORBIT
+
+DELUXE_ORBIT_ROUTINES_END:
+; Reclaim the removed terminal-tone exception as contiguous free ROM, while
+; preserving every later Deluxe entry point at its established address.
+        ds.b $D6A0-DELUXE_ORBIT_ROUTINES_END,$FF
 
 DELUXE_AWARD_POOL_BALL_FIRST_SINK:
 ; CE08 enters with A equal to the single target bit for balls 1-7. Reproduce
@@ -1977,7 +1964,7 @@ DELUXE_START_BACKGROUND_MUSIC_NOW:
         JMP $c28d
 
 DELUXE_HANDLE_SPECIAL_COLLECT_SOUND:
-; C1D6 routes every normal Special sound request here. A terminal right-orbit
+; C1D6 routes every normal Special sound request here. An active right-orbit
 ; collect keeps its context flag set around the canonical orbit routine: send
 ; $6F twice consecutively before entering the common Deluxe Special-points
 ; hook. Every

@@ -127,7 +127,7 @@ parallel arrays; active-player mirrors and temporary work remain shared.
 | `1113` | Lamp-overlay state | Called-ball lamp ID whose reversible flash overlay is applied |
 | `1114` | Timer | Temporary spinner-value preview countdown |
 | `1115` | Timer | Temporary orbit-value preview countdown after a right-orbit collect |
-| `1116` | Sound context | Nonzero only around a terminal right-orbit Special so the common sound hook sends `$6F` twice |
+| `1116` | Sound context | Nonzero during an active right-orbit collect; an actual Special collection then sends `$6F` twice |
 | `1117-1118` | Timer | Big-endian 16-bit spinner-collecting inactivity countdown; each lit pulse reloads register 52's seconds at 120 ticks/second (zero selects 12 seconds) |
 | `1119-111E` | Lamp-output scratch | Six-byte Phase-B copy for player-specific rack/B-A-L-L "more" blinks |
 | `111F-1125` | Display-overlay scratch | Seven-digit sunk-ball award in canonical ones-first display format |

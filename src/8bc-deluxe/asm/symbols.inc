@@ -78,8 +78,8 @@ DELUXE_PLAYER_CALLED_BALL_SCORE_500S          equ $110F
 DELUXE_CALLED_BALL_FLASH_APPLIED_ID          equ $1113
 DELUXE_SPINNER_PREVIEW_TIMER                 equ $1114
 DELUXE_ORBIT_PREVIEW_TIMER                   equ $1115
-; Nonzero only while the terminal right orbit is collecting its Special. The
-; sound hook uses it to send "Super" twice; award processing remains single.
+; Nonzero during an active right-orbit collect. If that collect awards its
+; Special, the sound hook sends "Super" twice; award processing remains single.
 DELUXE_DOUBLE_RIGHT_ORBIT_SPECIAL_SOUND      equ $1116
 ; Big-endian 16-bit spinner-collecting inactivity countdown. The periodic
 ; gameplay hook runs twice per 60 Hz libpinmame frame. Register 52 supplies

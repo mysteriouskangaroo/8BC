@@ -4,7 +4,7 @@ param([string]$Tree, [string]$VpmZip, [string]$ObserveTo)
 # lights the next B-A-L-L letter and re-arms the targets, all by play.
 Import-Module (Join-Path $PSScriptRoot '../../tools/GameTest.psm1') -Force
 
-$Doc = 'src/8bc-deluxe/gamerules.md "Existing rules established in the original ROM"'
+$Doc = 'src/originals/asm/modules/20_scoring_and_switch_rules.asm CC7C-CC9F; C9C4 multiplier-aware 500-point award'
 $Manual = 'OPS manual p. 1-11 "E-I-G-H-T Feature"'
 # gamerules.md: switches 33-37 are E, I, G, H and T, sharing handler CC7C,
 # whose active-low collected-letter state is 1045; a hit clears its bit only
@@ -18,9 +18,9 @@ $Armed = '1F'
 # "B" in B-A-L-L (lamp number from the manual's lamp driver table;
 # GameNames.psd1 Lamps).
 $LampB = Get-EbcLampNumber 'Ball "B"'
-# gamerules.md "Existing rules" (switches 33-37): every target hit awards a
-# 2,500 playfield value through the current playfield multiplier.
-$StandupAward = 2500
+# Canonical CC85 calls C9C4 for 500 through the playfield multiplier.
+# Deluxe's 2,500 base value (250 displayed) is a separate variation rule.
+$StandupAward = 500
 # Frames sampled for a lamp's state (covers the 16-frame blink cycle twice).
 $LampSampleFrames = 32
 
@@ -74,7 +74,7 @@ Test-EbcItem -Name 'All five collected award a B-A-L-L letter and re-arm the tar
     # Re-armed: E's first hit of the new round clears its bit again.
     Assert-EbcEqual -Expected $script:First[$Letters[0]] -Actual (Get-Cleared (Invoke-Standup $Letters[0])) -What 'bit cleared by E in the new round'
 }
-Test-EbcItem -Name 'An uncollected standup scores 2,500 at 1x' -Doc $Doc -Body {
+Test-EbcItem -Name 'An uncollected standup scores 500 at 1x' -Doc $Doc -Body {
     Assert-EbcEqual -Expected '00' -Actual ('{0:X2}' -f (Get-EbcChampState)) -What 'CHAMP completion state (1x)'
     # I is uncollected in the new round (only E has been hit since the re-arm).
     $r = Invoke-Standup $Letters[1]

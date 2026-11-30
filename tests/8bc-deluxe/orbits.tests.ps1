@@ -43,10 +43,8 @@ $FirstValue = 10000
 # F4DF leaves B = (~103A) & C0, zero once the score gate passes; CB59-CB5B
 # then do TBA / JSR C27E (src/originals/asm/modules, CB4F data bytes and
 # CHECK_SCORE_GATE_LAMP_BITS). tests/compare/original-vs-deluxe-orbit-sound
-# checks the Deluxe collect against the original ROM. "Right orbit": once
-# maxed, the right collect uses that same left-orbit sound ("after the gate,
-# the path preserves the same B state used by the working left-orbit collect
-# sound"); before the terminal value it sends "$2A twice back-to-back".
+# checks the Deluxe collect against the canonical source build. "Right orbit":
+# every active collect sends "$2A twice back-to-back", including at 100,000.
 $LeftSound = 0x00
 $RightSound = 0x2A
 # "Back-to-back": no other command between them and at most 30 frames apart
@@ -338,13 +336,12 @@ Test-EbcItem -Name 'The active right orbit at 100,000 scores double arrow value 
     $want = "value shown $Terminal; score $(2 * ($Terminal / 10) + $SpecialPoints); credits +1; `$6F sent 2"
     Assert-EbcEqual -Expected $want -Actual $seen -What "right collect at 100,000 (commands [$(Format-Commands $special.Commands)])"
 }
-Test-EbcItem -Name 'At 100,000 the right collect keeps the left collect sound, omits $2A, and sends two consecutive $6F Super commands' -Doc "$Doc; $Right" -Body {
-    $leftCmds = Format-Commands @($c | Where-Object { $_.Side -eq 'Left' } | Select-Object -First 1).Commands
+Test-EbcItem -Name 'At 100,000 the right collect sends $2A twice and then two consecutive $6F Super commands' -Doc "$Doc; $Right" -Body {
     $six = @($special.AllCommands | Where-Object { $_.B -eq $SpecialSound })
     $backToBack = $six.Count -eq 2 -and ($six[1].F - $six[0].F) -le $BackToBackFrames
     $seen = "commands [$(Format-Commands $special.Commands)], `$6F sent $($six.Count), back-to-back $backToBack"
-    Assert-EbcEqual -Expected "commands [$leftCmds], `$6F sent 2, back-to-back True" -Actual $seen -What 'right collect at 100,000 against the first left collect'
-    Assert-EbcEqual -Expected ('{0:X2}' -f $LeftSound) -Actual $leftCmds -What 'the left collect''s commands'
+    Assert-EbcEqual -Expected 'commands [2A 2A], $6F sent 2, back-to-back True' -Actual $seen -What 'right collect at 100,000'
+    Assert-EbcEqual -Expected @(0x2A, 0x2A, 0x6F, 0x6F) -Actual @($special.AllCommands | Select-Object -First 4 | ForEach-Object { $_.B }) -What 'double-value sound before Special speech'
 }
 Test-EbcItem -Name 'A right advance from 100,000 stays at 100,000/Special, and a later orbit activation restores 100,000' -Doc "$Doc; $Right; $Left" -Body {
     # The special was collected, so it is not relit this ball ("Left orbit":
@@ -352,6 +349,17 @@ Test-EbcItem -Name 'A right advance from 100,000 stays at 100,000/Special, and a
     $seen = "preview after the right collect of 100,000: $(Get-PreviewValue $special); spinner $spin3; next activation shows $($after.Shown), special $(Format-Special $specRelit); left collect scores $($after.Award)"
     $want = "preview after the right collect of 100,000: $Terminal; spinner $SpinnerUnlit; next activation shows $Terminal, special dark; left collect scores $($Terminal / 10)"
     Assert-EbcEqual -Expected $want -Actual $seen -What 'after the 100,000 collect'
+}
+
+# Repeat at 100K after the player's once-per-game Special has been consumed.
+$null = Step-ToActiveOrbit
+$repeatRight = Invoke-Collect 'Right'
+Test-EbcItem -Name 'The active right collect keeps its double-value sound at 100,000 after the Special has been collected' -Doc "$Doc; $Right; $Specials" -Body {
+    Assert-EbcEqual -Expected '2A 2A' -Actual (Format-Commands $repeatRight.Commands) -What 'repeat terminal right-orbit sound'
+    Assert-EbcEqual -Expected ($Terminal / 5) -Actual $repeatRight.Award -What 'double displayed arrow value without another Special'
+    Assert-EbcEqual -Expected 0 -Actual @($repeatRight.AllCommands | Where-Object { $_.B -eq $SpecialSound }).Count -What 'no repeated Special speech'
+    Assert-EbcEqual -Expected 0 -Actual $repeatRight.Credits -What 'no repeated Special credit'
+    Assert-EbcEqual -Expected 0 -Actual $repeatRight.Knocks -What 'no repeated Special knock'
 }
 
 # ---- Ball 2: the right rollover collects the opening stage ----

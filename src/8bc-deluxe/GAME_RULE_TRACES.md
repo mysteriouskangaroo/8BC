@@ -285,11 +285,8 @@ sunk.
 
 Switch 13 (right rollover) enters at `CB4F` with sound selector `2A`; switch 12
 (left rollover) enters at `CB53` with selector `29`. Both reach the Deluxe hook
-at `CB55`. Before calling the common score gate, `DELUXE_HANDLE_ORBIT` detects a
-right rollover with terminal retained value `10FF = 00` and replaces B with
-`29`, preventing `2A` from ever being stored in the pending command at `1024`.
-That exceptional path branches explicitly to the right-side rules after the
-gate. All other hits use the selector stored at `1024` to recover the side after
+at `CB55`. `DELUXE_HANDLE_ORBIT` passes those selectors through the common
+score gate, then uses the selector stored at `1024` to recover the side after
 the gate has overwritten B. An inactive left hit takes the unlit 500-point path
 without changing the retained value and substitutes command `31`, the command
 loaded by switch 29's 500-point center-rollover handler at `CAA3`. Below the
@@ -297,26 +294,26 @@ terminal value, an inactive right hit applies one state-only 10,000 step to
 `10FF`, loads preview timer `1115`, shows the new numeric arrows, sends one `2A`,
 and then takes the same 500-point award without changing `10FB`. At terminal
 `10FF = 00`, it applies no step or preview and instead uses that ordinary `31`
-inactive sound. Active orbit hits normally keep their original side-specific
-`29`/`2A` commands; a right-side collect at the terminal orbit value deliberately
-substitutes the left collect's `29`.
+inactive sound. Active orbit hits keep their side-specific `29`/`2A` selectors
+at every value, including a right-side collect at the terminal orbit value.
 
 Both the opening (`03`) and repeating (`01`) active orbit encodings accept
 either physical rollover. An active hit on either side calls the canonical
 lit-orbit routine at `CB5C`,
 which awards the current value and runs the fast upward arrow chase. The right
-path first checks retained value `10FF`. Before the terminal state, it sends
-its existing command `2A` directly through `C27E`, reloads B with `2A` because
+path sends its existing command `2A` directly through `C27E`, reloads B with `2A` because
 the sender clobbers it, and enters the common helper that sends `2A` again
-immediately before `CB5C`. At terminal value `00`, command `29` is substituted
-before the pending command is queued, but no selector is reloaded after the
-gate. The right path therefore enters the helper once with the same post-gate B
-state as the working left collect sound path. Before entering the canonical
-terminal collector, it sets the context byte at `1116`. The context-aware hook
-at `C1D6` sends `$6F` twice consecutively, then the common hook at `C1DB` adds
+immediately before `CB5C`. This double-value sound also plays at terminal value
+`00`, including repeat collects after the player's Special has been consumed.
+The right path sets the context byte at `1116` around that same helper call
+at every value, then clears it. Only an actual canonical Special collection
+invokes the context-aware hook at `C1D6`, which sends `$6F` twice consecutively.
+The common hook at `C1DB` then adds
 the Deluxe Special points once and runs the original adjustment-controlled
 Special/knocker continuation once. The canonical collector changes its
 collected latch and lamp state once. Every other Special retains one sound.
+Removing the terminal-tone substitution and duplicate collect branch reclaims
+25 bytes at `D687-D69F`; the following pool-ball award entry stays at `D6A0`.
 Before every right-side call to `CB5C`, Deluxe dispatches one
 additional score award from retained value `10FF`; `CB5C` then awards the same
 shown value again. The helper accepts the routine's next low-nibble value from `1044`
