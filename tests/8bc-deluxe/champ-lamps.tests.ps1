@@ -111,7 +111,7 @@ function Watch-Letters([string]$Switch) {
 }
 function Format-Pats($p) { '[' + (@($p | ForEach-Object { if ($_ -eq '') { '-' } else { $_ } }) -join ', ') + ']' }
 
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 Add-EbcCredit | Out-Null
 Start-EbcPlay | Out-Null
 Step-EbcFrames -Frames 120

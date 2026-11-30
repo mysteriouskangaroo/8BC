@@ -164,7 +164,7 @@ function Assert-Uncalled($r, [int]$m) {
     Assert-EbcEqual -Expected $UncalledSink[$m] -Actual $r.Award -What "uncalled first sink of ball $($r.Balls -join ', ') (call: ball $($r.Call)) at ${m}x"
 }
 
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 Add-EbcCredit -Count 4 | Out-Null
 Start-EbcPlay -Players 4 | Out-Null
 $script:M = @()

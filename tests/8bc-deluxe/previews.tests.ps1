@@ -76,7 +76,7 @@ function Start-OrbitPreview([int]$Into = $IntoPreview) {
     [long](Get-EbcScoreBufferText $addr) - [long]$(if ($before) { $before } else { 0 })
 }
 
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 Add-EbcCredit | Out-Null
 Start-EbcPlay | Out-Null
 Step-EbcFrames -Frames 120

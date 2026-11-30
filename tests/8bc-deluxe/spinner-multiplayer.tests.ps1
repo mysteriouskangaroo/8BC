@@ -83,7 +83,7 @@ function Assert-Reload([int]$Ticks) {
     Assert-EbcTrue ($remaining -ge $Ticks-16 -and $remaining -le $Ticks) "full timeout reload: $remaining of $Ticks ticks"
 }
 
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 foreach($playerCount in @(2,3,4)) {
 foreach($setting in @(0,30)) {
     Enter-EbcServiceMode | Out-Null

@@ -7,6 +7,9 @@ through dispatchers, gameplay state, scoring, lamps, sounds, and output queues.
 Physical addresses, player-memory allocations, switch-matrix positions, and
 driver identities remain in [HARDWARE_MAP.md](HARDWARE_MAP.md).
 
+Displayed Deluxe score examples use register 53 = 1 unless stated otherwise.
+The default, register 53 = 0, keeps original award units without division.
+
 Each trace should start with an input or scheduled event, identify its handler,
 follow all material RAM changes and helper calls, and end at the observable
 game behavior. Names are treated as final only after the manual and ROM agree.
@@ -116,14 +119,17 @@ original 10,000 + 5,000 per pool ball and 10,000 per E-I-G-H-T bonus step.
 They no longer need separately scaled constants.
 
 `modules/76_deluxe_score_scale.asm` owns the scale operation and its policy
-entry, `DELUXE_GET_SCORE_SCALE_MODE`. The latter currently returns divide-by-ten
-unconditionally; no operator register is implemented. Temporary sunk-ball and
+entry, `DELUXE_GET_SCORE_SCALE_MODE`. The latter reads register 53 at `1690`:
+zero preserves original units and one divides by ten. Temporary sunk-ball and
 Called ball formatters build original-unit digits, then use the same policy
 through an adapter for their unpacked seven-digit display representation.
 Periodic redraws bypass that adapter to avoid repeated division. Thresholds
 and saved high scores already contain displayed units and never enter the
-award conversion; a future register needs an explicit policy for existing
-records when the scale changes.
+award conversion. Changing register 53 does not convert those records or
+existing player scores. Its type-2 service descriptor limits entries to 0/1;
+`1690-1691` store the split binary value. Startup uses the private `A5`
+signature at `1692` to initialize older NVRAM to zero once, then preserves
+explicitly saved zero or one. Invalid saved values also return to zero.
 
 This trace establishes a reusable analysis pattern for the other playfield
 switches: locate the event bit, resolve its `C011` table entry, follow the
@@ -170,8 +176,9 @@ the switch remains closed. For a ball not yet recorded in `10C3`, the path at
 bit. The helper reproduces the canonical `CE1A-CE28` conversion from target bit
 to the current player's speech ID and compares it with `10C4`.
 
-When the IDs differ, it applies Deluxe's divide-by-ten score scale to the
-normal 2,500 playfield value and awards **250 Deluxe points** through the
+When the IDs differ, it applies the register-53 score scale to the
+normal 2,500 playfield value and awards **250 Deluxe points** with register 53
+set to one, through the
 current CHAMP playfield multiplier. When the IDs match, it instead awards that
 player's Called ball score through the same multiplier. The per-player value
 starts at 5,000 playfield / 500 displayed and advances by 5,000 playfield /

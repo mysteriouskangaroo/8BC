@@ -108,7 +108,7 @@ function Invoke-Saucer {
 
 function Show([string]$What) { [PSCustomObject]@{ What = $What; Inserts = (Get-Inserts); Earned = (Get-Earned) } }
 
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 Add-EbcCredit | Out-Null
 Start-EbcPlay | Out-Null
 Step-EbcFrames -Frames 120

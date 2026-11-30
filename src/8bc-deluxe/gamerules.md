@@ -4,21 +4,28 @@ This document translates `new-games-design-ideas/8 Ball Champ Deluxe Initial Des
 
 ## Deluxe score scale
 
-Deluxe stores and displays every gameplay award at one tenth of the original
-manual/playfield value. Rules and pending-score queues retain original units.
+Register 53 selects the score scale: `0` retains original manual/playfield
+units (the default), and `1` divides new awards by ten. Fresh NVRAM and the
+first upgrade from an older ROM initialize it to `0`; an explicitly saved
+`0` or `1` persists across power cycles. The divided-score examples below
+assume register 53 is explicitly set to `1`.
+Rules and pending-score queues retain original units.
 Gameplay and end-of-ball bonus awards converge at one shared BCD score-adder
-boundary, which removes one decimal place before adding to the player's score.
+boundary, which conditionally removes one decimal place before adding to the player's score.
 Temporary award displays use the same scale policy when formatting new amounts;
 blink redraws reuse the formatted digits. Thus original 10 scores 1, original 4,500 scores 450,
 original 15,000 bonus scores 1,500, and original 250,000 scores 25,000.
 Relative values, playfield multipliers, bonus multipliers, and score sounds are
 unchanged. End-of-ball countdown timing is faster as documented below. The
-seven-digit display can represent the equivalent of 99,999,990 original points
+seven-digit display with division enabled can represent the equivalent of 99,999,990 original points
 as a Deluxe score of 9,999,999.
 
 The scale policy is centralized in `asm/modules/76_deluxe_score_scale.asm`.
-It currently always selects divide-by-ten; no on/off register is assigned.
-Operator thresholds and saved high scores remain in displayed-score units.
+Both score additions and newly formatted award displays read register 53.
+The physical score display remains seven digits in either mode. Operator
+thresholds and saved high scores remain in displayed-score units and are not
+converted when the setting changes. Start a new game and set thresholds in
+the desired displayed units after changing modes.
 
 ## Startup speech
 

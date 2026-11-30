@@ -137,7 +137,7 @@ function Invoke-Game([int]$Recall) {
     [PSCustomObject]$r
 }
 
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 $g = @{}
 foreach ($s in $Settings) { $g[$s.Name] = Invoke-Game $s.Value }
 foreach ($k in $g.Keys) { $x = $g[$k]; Write-Host ("{0}: ball 1 location {1}, {2}x, saucer {3}, letters {4}; ball 2 saucer {5}, earned {6}x, letters '{7}' (dark lamps '{8}'), rebound {9}, thumper {10}, 10C0 {11}, spin {12}, after first sink arrows {13} spinner lamps {14}, spinner activation {15}" -f $k, $x.Ball1.Location, $x.Ball1.Multiplier, $x.Ball1.Saucer, $x.Ball1.Letters, $x.Saucer, $x.Earned, $x.Letters, $x.DarkLetters, $x.Rebound, $x.Thumper, $x.ChampState, $x.Spin, $x.Arrows, $x.SpinLamps, $x.SpinnerShown) }

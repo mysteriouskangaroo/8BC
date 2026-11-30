@@ -146,6 +146,12 @@ X_BALL_AT_B_SETTING_BIT                          equ $40
 ; nibbles in the high nibbles of two battery-backed bytes (F18E decodes it).
 DELUXE_SPINNER_SECONDS_REGISTER                 equ $168E
 DELUXE_SPINNER_SECONDS_REGISTER_TENS            equ $168F
+; Register 53 uses the same split-binary format, limited to 0/1. A private
+; signature distinguishes an explicitly saved zero from legacy unused RAM.
+DELUXE_SCORE_SCALE_REGISTER                     equ $1690
+DELUXE_SCORE_SCALE_REGISTER_HIGH                equ $1691
+DELUXE_SCORE_SCALE_INITIALIZED                  equ $1692
+DELUXE_SCORE_SCALE_SIGNATURE                    equ $A5
 
 PLAYER_SCORE_DISPLAY_START                    equ $1046
 PLAYER_SCORE_DISPLAY_END                      equ $1062

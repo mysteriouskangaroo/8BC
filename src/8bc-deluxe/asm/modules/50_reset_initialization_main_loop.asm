@@ -328,7 +328,7 @@ PIA_INITIALIZATION:
         dc.b $7F,$10,$09                                     ; $E5AB unconfirmed: CLR $1009
         dc.b $0E                                             ; $E5AE unconfirmed: CLI
         dc.b $BD,$EE,$F2                                     ; $E5AF unconfirmed: JSR $eef2
-; Validate the new battery-backed adjustment, then perform the displaced
+; Validate battery-backed registers 52/53, then perform the displaced
 ; canonical adjustment-checksum/default initialization at EA7F.
         JSR DELUXE_INITIALIZE_SPINNER_ADJUSTMENT              ; $E5B2
         dc.b $BD,$F9,$63                                     ; $E5B5 unconfirmed: JSR $f963
@@ -485,7 +485,7 @@ PROCESS_SWITCH_EVENTS:
         dc.b $B7,$10,$69                                     ; $E702 unconfirmed: STAA $1069
         dc.b $B7,$10,$6A                                     ; $E705 unconfirmed: STAA $106a
         dc.b $39                                             ; $E708 unconfirmed: RTS
-; E717 scans five-byte descriptors. Select a one-entry table for register 52;
+; E717 scans five-byte descriptors. Select a one-entry table for 52 or 53;
 ; every other number retains the canonical primary and extension tables.
         JSR DELUXE_SELECT_ADJUSTMENT_TABLE                    ; $E709
         dc.b $8D,$09,$5D,$26,$05,$FE,$C0,$B1,$8D,$01,$39,$B6,$00 ; $E70C

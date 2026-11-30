@@ -121,7 +121,7 @@ function Measure-Bonus {
 }
 function Format-Drain($d) { "{0}x, {1} partial-rack balls: rack portion {2}" -f $d.Multiplier, $d.Partial, $d.RackTotal }
 
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 Enter-EbcServiceMode | Out-Null
 Set-EbcAdjustment -Number $BallsRegister -Value $BallsPerGame | Out-Null
 Exit-EbcServiceMode | Out-Null

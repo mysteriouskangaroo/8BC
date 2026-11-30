@@ -88,7 +88,7 @@ function Set-SkillTestAdjustments {
     Exit-EbcServiceMode | Out-Null
 }
 
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 Set-SkillTestAdjustments
 Add-EbcCredit | Out-Null
 Start-EbcPlay | Out-Null

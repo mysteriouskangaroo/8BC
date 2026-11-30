@@ -32,7 +32,7 @@ function Invoke-Spin {
     (Get-Total) - $before
 }
 
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 Test-EbcItem -Name 'Unset register 52 reads zero' -Doc $Doc -Body {
     Assert-EbcEqual -Expected 0 -Actual (Get-Setting) -What 'fresh battery-backed adjustment'
 }

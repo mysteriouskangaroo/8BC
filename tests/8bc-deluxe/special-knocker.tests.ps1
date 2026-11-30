@@ -20,7 +20,7 @@ function Measure-Hit([string]$Switch, [string]$After) {
         SpecialSounds = @($events | Where-Object { $_ -match '^\d+ snd \d+ 111$' }).Count
     }
 }
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 foreach ($case in @(
     @{ Name='replay at maximum credits'; Option=3; Fill=$true; Before=3; After=3 },
     @{ Name='replay reaching maximum credits'; Option=3; Fill=$false; Before=2; After=3 },

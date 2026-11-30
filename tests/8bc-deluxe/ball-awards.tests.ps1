@@ -118,7 +118,7 @@ function Invoke-StackedExtraBallDrains([int]$ExtraBalls) {
     $result
 }
 
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 
 # Register 43 = 1: B/odd Extra Balls. Counts 3 and 5 also prove that Extra
 # Ball and Special can both be collected on one completing target event.

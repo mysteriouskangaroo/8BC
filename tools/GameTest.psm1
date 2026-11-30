@@ -151,10 +151,15 @@ function New-EbcPrivateDir {
 # (Outhole) closes at frame 0, the ball resting in the outhole, unless
 # -EmptyOuthole; the machine then runs -AttractFrames frames (coin, credit and
 # self-test respond by frame 1500; names.tests.ps1).
+# -ScoreScale explicitly configures Deluxe register 53 through the real
+# service keypad after boot (and adds service/restart frames). Omit it to
+# exercise the ROM's actual default. Divided-score regression cases use 1.
 function Start-EbcGame {
     [CmdletBinding()]
-    param([string]$Tree, [string]$VpmZip, [ValidateRange(0, 100000)][int]$AttractFrames = 1500, [switch]$EmptyOuthole)
+    param([string]$Tree, [string]$VpmZip, [ValidateRange(0, 100000)][int]$AttractFrames = 1500, [switch]$EmptyOuthole,
+          [ValidateRange(0, 1)][int]$ScoreScale)
     if (-not $Tree) { $Tree = Get-CallerValue $PSCmdlet 'Tree' }
+    if ($PSBoundParameters.ContainsKey('ScoreScale') -and $Tree -ne '8bc-deluxe') { throw 'Start-EbcGame: -ScoreScale requires the 8bc-deluxe tree.' }
     if (-not $VpmZip) { $VpmZip = Get-CallerValue $PSCmdlet 'VpmZip' }
     if (-not $VpmZip -and $Tree) { $VpmZip = Join-Path $script:Repo "src/$Tree/build/game-tests/eballchp.zip" }
     if (-not $VpmZip -or -not (Test-Path -LiteralPath $VpmZip -PathType Leaf)) { throw "Start-EbcGame: no zip at '$VpmZip' (run tools/Invoke-GameTests.ps1, or pass -VpmZip)." }
@@ -177,6 +182,12 @@ function Start-EbcGame {
     [EbcPrivateDirCleanup]::Register($dir)
     if (-not $EmptyOuthole) { Set-EbcSwitch -Number (Get-EbcSwitch 'Outhole') -Closed $true }
     if ($AttractFrames -gt 0) { Step-EbcFrames -Frames $AttractFrames }
+    if ($PSBoundParameters.ContainsKey('ScoreScale')) {
+        if ($AttractFrames -lt 1500) { Step-EbcFrames -Frames (1500 - $AttractFrames) }
+        Enter-EbcServiceMode | Out-Null
+        Set-EbcAdjustment -Number 53 -Value $ScoreScale | Out-Null
+        Exit-EbcServiceMode | Out-Null
+    }
 }
 
 # Stops the machine and deletes the private folder (safe to call twice).

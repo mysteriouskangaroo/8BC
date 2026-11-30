@@ -163,7 +163,7 @@ function Invoke-Rack([int]$Completions) {
 }
 
 $Letters = @('Drop Target "E"', 'Drop Target "I"', 'Drop Target "G"', 'Drop Target "H"', 'Drop Target "T"')
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 $r = @()
 # ---- Game 1, ball 1 (1x): E-I-G-H-T completion 1 (an Extra Ball) and 2
 # (a Special); then the orbit to 100,000, 2x, and the orbit Special ----

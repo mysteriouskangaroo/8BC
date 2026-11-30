@@ -68,7 +68,7 @@ function Assert-Sequence([string[]]$Expected, [string[]]$Actual) {
     Assert-EbcEqual -Expected $Expected -Actual $Actual -What "states read in order (scores: $scores)"
 }
 
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 Add-EbcCredit | Out-Null
 Start-EbcPlay | Out-Null
 Step-EbcFrames -Frames 120

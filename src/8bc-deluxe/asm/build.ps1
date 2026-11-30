@@ -155,9 +155,10 @@ $deluxeHookChecks = @(
     @{ Address = 0xD513; Opcode = 0xBD; Target = 'DELUXE_BEGIN_SPINNER_COLLECTING'; Name = 'first spinner pulse releases orbit location immediately' }
     @{ Address = 0xDE49; Opcode = 0x7E; Target = 'DELUXE_CONSUME_QUALIFIED_SPINNER'; Name = 'qualified spinner guard preserves concurrent orbit activation' }
     @{ Address = 0xD516; Opcode = 0xBD; Target = 'DELUXE_RELOAD_SPINNER_COLLECTING_TIMER'; Name = 'first and continuing spinner pulse adjustable timer refresh' }
-    @{ Address = 0xE5B2; Opcode = 0xBD; Target = 'DELUXE_INITIALIZE_SPINNER_ADJUSTMENT'; Name = 'persistent register 52 initialization' }
-    @{ Address = 0xE709; Opcode = 0xBD; Target = 'DELUXE_SELECT_ADJUSTMENT_TABLE'; Name = 'register 52 service-table selection' }
+    @{ Address = 0xE5B2; Opcode = 0xBD; Target = 'DELUXE_INITIALIZE_SPINNER_ADJUSTMENT'; Name = 'persistent registers 52/53 initialization' }
+    @{ Address = 0xE709; Opcode = 0xBD; Target = 'DELUXE_SELECT_ADJUSTMENT_TABLE'; Name = 'registers 52/53 service-table selection' }
     @{ Address = 0xFA56; Bytes = [byte[]](52, 0x16, 0x8E, 2, 0x60, 0xFF); Name = 'register 52 two-digit descriptor and maximum 60' }
+    @{ Address = (Get-DasmSymbolAddress 'DELUXE_SCORE_SCALE_ADJUSTMENT_DESCRIPTOR'); Bytes = [byte[]](53, 0x16, 0x90, 2, 1, 0xFF); Name = 'register 53 descriptor and maximum 1' }
     @{ Address = 0xD519; Bytes = [byte[]](0x01, 0x01); Name = 'spinner timer refresh fixed-address padding' }
     @{ Address = 0xD530; Opcode = 0x7E; Target = 'AWARD_B_HUNDRED_WITH_PLAYFIELD_MULTIPLIER'; Name = 'spinner collecting retains lit multiplied scoring' }
     @{ Address = 0xC1AC; Opcode = 0xBD; Target = 'DELUXE_FLASH_DROP_TARGET_LAMPS'; Name = 'canonical-cadence called drop-target lamp flash' }
@@ -226,7 +227,7 @@ $deluxeHookChecks = @(
     @{ Address = 0xF425; Opcode = 0xBD; Target = 'DELUXE_PREPARE_SCORE_ADDEND'; Name = 'single score scale boundary for gameplay and bonus' }
     @{ Address = 0xF738; Bytes = [byte[]](0xFF, 0x10, 0x6C); Name = 'canonical credit-display destination retained' }
     @{ Address = (Get-DasmSymbolAddress 'DELUXE_COUNT_DISPLAY_DIGITS_READY'); Bytes = [byte[]](0x48, 0x48, 0x48, 0x48, 0xB7, 0x10, 0x6C, 0x17, 0x48, 0x48, 0x48, 0x48, 0xB7, 0x10, 0x6D); Name = 'bonus count targets the credit output digits' }
-    @{ Address = (Get-DasmSymbolAddress 'DELUXE_GET_SCORE_SCALE_MODE'); Bytes = [byte[]](0x86, 0x01, 0x39); Name = 'shared divide-by-ten default policy' }
+    @{ Address = (Get-DasmSymbolAddress 'DELUXE_GET_SCORE_SCALE_MODE'); Bytes = [byte[]](0xB6, 0x16, 0x90, 0x44, 0x44, 0x44, 0x44, 0x39); Name = 'shared register-53 score scale policy' }
     @{ Address = 0xF40C; Bytes = [byte[]](0xCE, 0x01, 0x00); Name = 'original 1,000,000-point queue unit' }
 )
 foreach ($check in $deluxeHookChecks) {
@@ -334,6 +335,7 @@ $report = @(
     "Shared saucer/B-A-L-L truth-table cases: $sharedBallAwardStateCaseCount (PASS)"
     "Deluxe adjustment ROM: $('$' + $adjustmentsStart.ToString('X4'))-$('$' + ($adjustmentsEnd - 1).ToString('X4')) (non-overlap PASS)"
     'Spinner register 52: 0-60 seconds; 0 uses 12 seconds; 120 ticks/second'
+    'Score scale register 53: 0 keeps original units (first-upgrade/default); 1 divides by ten; explicit selections retained'
     'Shared score scale: original-unit gameplay and bonus converge at F425; popup formatters share divide-by-ten policy'
     'Visual previews: shared divide-by-two phase at 1158; orbit/spinner lamps and sunk-ball award countdowns run at 60 Hz'
     'Bonus count display: 106C-106D (credits); 1069-106A ball/match status and 1627-1628 stored credits are untouched'

@@ -37,7 +37,7 @@ function Get-Rebounds([int]$g) { 1 + ($g % 3) }
 function Get-EndDelay([int]$g) { 1 + ((37 * $g) % 1009) }
 
 $clock = [Diagnostics.Stopwatch]::StartNew()
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 Enter-EbcServiceMode | Out-Null
 Set-EbcAdjustment -Number $MatchRegister -Value $MatchOn | Out-Null
 Exit-EbcServiceMode | Out-Null

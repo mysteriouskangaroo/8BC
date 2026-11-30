@@ -238,7 +238,7 @@ function Get-HeldValue { $m = Read-EbcByte 0x10FE; $v = 0; if ($m -band 0x20) { 
 function Add-Letter([string]$L, [int]$Score, [int]$Before) { $script:Letters += [PSCustomObject]@{ Letter = $L; M = (Get-Multiplier); Score = $Score; Before = $Before; After = (Get-HeldValue) } }
 function Invoke-LetterRecorded([string]$L) { $b = Get-HeldValue; $d = Invoke-Letter $L; Add-Letter $L $d $b; Step-EbcFrames -Frames $WatchFrames }
 
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 Enter-EbcServiceMode | Out-Null
 Set-EbcAdjustment -Number $StartRegister -Value $StartSetting | Out-Null
 Exit-EbcServiceMode | Out-Null

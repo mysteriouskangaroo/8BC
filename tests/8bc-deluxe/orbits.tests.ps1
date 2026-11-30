@@ -196,7 +196,7 @@ function Want-Collect([string]$Side, [int]$From, [int]$To) {
     "{0} collect of {1}: award {2}, chase True, preview shows {3}, arrows dark after True" -f $Side, $From, $award, $To
 }
 
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 Enter-EbcServiceMode | Out-Null
 Set-EbcAdjustment -Number $SpecialRegister -Value $SpecialSetting | Out-Null
 Set-EbcAdjustment -Number $AwardRegister -Value $AwardReplay | Out-Null

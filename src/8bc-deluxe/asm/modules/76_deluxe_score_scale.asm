@@ -1,12 +1,40 @@
 ; Shared score-scale policy. All score addends and newly formatted popup
 ; amounts enter in original playfield/manual units. Only this module knows
-; whether to remove a decimal place. No operator register is assigned yet.
+; whether to remove a decimal place. Operator register 53 selects 0/1.
+
+DELUXE_INITIALIZE_SCORE_SCALE_ADJUSTMENT:
+; E5B2 reaches this after battery-backed RAM recovery, and on service Cancel.
+; Legacy RAM did not assign 1690-1692. Initialize it once to zero (original
+; units). Thereafter preserve a saved zero as well as one. An invalid value
+; or missing signature also selects zero.
+; These bytes are outside the canonical adjustment checksum at 1603-161F.
+        LDAA DELUXE_SCORE_SCALE_INITIALIZED
+        CMPA #DELUXE_SCORE_SCALE_SIGNATURE
+        BNE DELUXE_RESET_SCORE_SCALE_ADJUSTMENT
+        JSR DELUXE_GET_SCORE_SCALE_MODE
+        CMPA #1
+        BHI DELUXE_RESET_SCORE_SCALE_ADJUSTMENT
+        LDAA DELUXE_SCORE_SCALE_REGISTER_HIGH
+        ANDA #$F0
+        BEQ DELUXE_SCORE_SCALE_ADJUSTMENT_READY
+DELUXE_RESET_SCORE_SCALE_ADJUSTMENT:
+        LDAA #$00
+        STAA DELUXE_SCORE_SCALE_REGISTER
+        CLR DELUXE_SCORE_SCALE_REGISTER_HIGH
+        LDAA #DELUXE_SCORE_SCALE_SIGNATURE
+        STAA DELUXE_SCORE_SCALE_INITIALIZED
+DELUXE_SCORE_SCALE_ADJUSTMENT_READY:
+        RTS
 
 DELUXE_GET_SCORE_SCALE_MODE:
-; One policy entry for a future service-register selection:
-; A=0 keeps original units; A=1 divides by ten. Current behavior remains 1.
+; The shared policy for both packed BCD score additions and award popups:
+; A=0 keeps original units; A=1 divides by ten. Startup validates the value.
 ; B and X are preserved; callers must preserve their own incoming A.
-        LDAA #$01
+        LDAA DELUXE_SCORE_SCALE_REGISTER
+        LSRA
+        LSRA
+        LSRA
+        LSRA
         RTS
 
 DELUXE_PREPARE_SCORE_ADDEND:

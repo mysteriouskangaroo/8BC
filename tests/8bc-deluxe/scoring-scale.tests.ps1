@@ -122,7 +122,7 @@ function Complete-Game {
     [PSCustomObject]@{ Credits = (Get-EbcCredits) - $c; Knocks = Get-Knocks $seen; Final = $final }
 }
 
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 
 Test-EbcItem -Name 'Thresholds and High Score to Date entered at one tenth (150,000, 300,000, 400,000) are accepted by the displays' -Doc "$Settings; $Manual" -Body {
     Enter-EbcServiceMode | Out-Null

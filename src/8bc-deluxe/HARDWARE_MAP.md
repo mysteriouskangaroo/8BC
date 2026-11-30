@@ -186,6 +186,12 @@ than changing the 13-byte stride or moving original state. This keeps the
 original selector and save/restore routines stable while giving the source
 and documentation a single logical player model.
 
+Battery-backed Deluxe adjustments use `168E-168F` for register 52 (spinner
+timeout), `1690-1691` for register 53 (score scale, split binary high nibbles),
+and `1692` for register 53's initialization signature. The canonical program
+does not assign these bytes to an adjustment; its threshold checksum covers
+`1603-161F` instead.
+
 `build.ps1` resolves the boundary symbols after assembly and fails unless
 Deluxe begins at `10FB`, ends inside U4 RAM, and does not overlap the canonical
 player slots. These tables describe verified allocations only; they do not

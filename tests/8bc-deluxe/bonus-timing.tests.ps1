@@ -131,7 +131,7 @@ function Measure-Bonus {
     }
 }
 
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 Add-EbcCredit -Count 2 | Out-Null
 Start-EbcPlay | Out-Null
 Step-EbcFrames -Frames 120

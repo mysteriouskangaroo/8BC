@@ -64,8 +64,24 @@ clearing them. All register numbers and entries are decimal.
 | 50 | Sound board | `0` Cheap Squeak; `1` Squawk & Talk |
 | 51 | Roll-up lanes Special flashes with | `0` 100K; `1` 90K; `2` 80K; `3` 70K; `4` 60K; `5` 50K; `6` 10K; `7` 30K (printed values) |
 | **52** | **Deluxe spinner scoring timeout** | **`0–60`; `0` = default 12 seconds; `1–60` = seconds** |
+| **53** | **Deluxe divide-by-ten scoring** | **`0` off (default, original units); `1` on** |
 
 ## Deluxe details
+
+### 53 — Divide-by-ten scoring (new)
+
+- `0` awards original playfield/manual point values (**default**).
+- `1` divides every gameplay and end-of-ball bonus award by ten. Temporary
+  award displays use the same setting.
+- Fresh NVRAM and the first upgrade from an older ROM initialize this register
+  to `0`, without division. An explicitly saved `0` or `1`
+  survives games and power cycles. Entries above `1` are rejected.
+
+For example, an uncalled sunk ball awards **2,500** with `0`, or **250** with
+`1`, before playfield multipliers. The setting changes score units; the ROM
+still drives seven-digit displays. Existing scores, high scores and registers
+12–15 are not converted when this setting changes. Set thresholds in the
+desired displayed units and begin a new game after changing the setting.
 
 ### 52 — Spinner scoring timeout (new)
 
@@ -92,7 +108,7 @@ without changing the ROM.
 
 `1` retains each player's orbit value for their next ball. `0` resets it so
 the next orbit activation starts at the printed **10,000** value (**1,000
-Deluxe points**). The same choice applies to both orbits.
+displayed points with register 53 = 1**). The same choice applies to both orbits.
 
 This setting controls value recall only. Each player can collect **one orbit
 Special per game**, shared by the left and right orbits. Later balls, Extra
@@ -110,14 +126,13 @@ its extended B-A-L-L count:
 
 ### Score entries and printed values
 
-Deluxe scores gameplay awards at **one tenth** of the original playfield/manual
-values. Registers **12–15** use the actual displayed score: enter **150,000**
-for an original 1,500,000 threshold, for example. Register **49** therefore
-selects **10** or **100** displayed Deluxe points. Register **51** uses the
-printed insert values listed in the table.
-
-The divide-by-ten policy is always enabled in the current ROM; no register
-has been assigned to turn it off.
+With register **53 = 1**, Deluxe scores gameplay awards at **one tenth** of the
+original playfield/manual values. With **53 = 0**, it uses original units.
+Registers **12–15** always use the actual displayed score: enter **150,000**
+for an original 1,500,000 threshold with division enabled, or **1,500,000**
+with division disabled. Register **49** selects **10 / 100** displayed points
+with division enabled, or **100 / 1,000** with it disabled. Register **51**
+uses the printed insert values listed in the table.
 
 ### Special awards
 

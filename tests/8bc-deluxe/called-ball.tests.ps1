@@ -216,7 +216,7 @@ function Format-Sink($r) { if ($r.Call -eq 8) { "{0}x 8-ball: shown [{1}]" -f $r
 
 $script:Awards = @()
 $script:Successes = @{ 1 = 0; 2 = 0; 3 = 0; 4 = 0 }
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 Add-EbcCredit -Count 8 | Out-Null
 Start-EbcPlay -Players 4 | Out-Null
 

@@ -16,7 +16,7 @@ function Assert-Waiting {
     }
     Assert-EbcEqual -Expected 0 -Actual $lit -What 'no saucer next-award lamps'
 }
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 Enter-EbcServiceMode | Out-Null
 Set-EbcAdjustment -Number 52 -Value 60 | Out-Null
 Exit-EbcServiceMode | Out-Null

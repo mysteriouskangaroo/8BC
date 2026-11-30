@@ -18,7 +18,7 @@ function Wait-SkillTarget([byte]$Wanted, [int]$MaxFrames = 500) {
     throw ('skill target did not reach {0:X2} in {1} frames' -f $Wanted, $MaxFrames)
 }
 
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 Enter-EbcServiceMode | Out-Null
 Set-EbcAdjustment -Number 23 -Value 5 | Out-Null
 Exit-EbcServiceMode | Out-Null

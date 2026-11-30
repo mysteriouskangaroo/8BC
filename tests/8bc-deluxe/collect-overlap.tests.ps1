@@ -51,7 +51,7 @@ function Assert-SaucerDark {
     }
     Assert-EbcEqual -Expected 0 -Actual $lit.Count -What 'waiting saucer award stays dark'
 }
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 Enter-EbcServiceMode | Out-Null
 Set-EbcAdjustment -Number 52 -Value 60 | Out-Null
 Exit-EbcServiceMode | Out-Null

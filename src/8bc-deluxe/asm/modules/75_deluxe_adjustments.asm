@@ -14,13 +14,25 @@ DELUXE_SPINNER_ADJUSTMENT_DESCRIPTOR:
         dc.w DELUXE_SPINNER_SECONDS_REGISTER
         dc.b $02,$60,$FF
 
+DELUXE_SCORE_SCALE_ADJUSTMENT_DESCRIPTOR:
+; Register 53: 0 keeps original units, 1 divides every new award by ten.
+        dc.b 53
+        dc.w DELUXE_SCORE_SCALE_REGISTER
+        dc.b $02,$01,$FF
+
 DELUXE_SELECT_ADJUSTMENT_TABLE:
-; E709 replaces LDX #EAD5. E717 reloads A itself, but retain it here as well.
+; E709 replaces LDX #EAD5. Select only the requested extension descriptor;
+; all other registers retain the canonical primary and extension tables.
         PSHA
         LDX #$EAD5
         LDAA.w $008D
         CMPA #52
+        BEQ DELUXE_SELECT_SPINNER_ADJUSTMENT
+        CMPA #53
         BNE DELUXE_ADJUSTMENT_TABLE_SELECTED
+        LDX #DELUXE_SCORE_SCALE_ADJUSTMENT_DESCRIPTOR
+        BRA DELUXE_ADJUSTMENT_TABLE_SELECTED
+DELUXE_SELECT_SPINNER_ADJUSTMENT:
         LDX #DELUXE_SPINNER_ADJUSTMENT_DESCRIPTOR
 DELUXE_ADJUSTMENT_TABLE_SELECTED:
         PULA
@@ -48,6 +60,7 @@ DELUXE_RESET_SPINNER_ADJUSTMENT:
         CLR DELUXE_SPINNER_SECONDS_REGISTER
         CLR DELUXE_SPINNER_SECONDS_REGISTER_TENS
 DELUXE_SPINNER_ADJUSTMENT_INITIALIZED:
+        JSR DELUXE_INITIALIZE_SCORE_SCALE_ADJUSTMENT
 ; Tail-call the displaced initialization: its A/B/X results reach E5B5 intact.
         JMP $EA7F
 

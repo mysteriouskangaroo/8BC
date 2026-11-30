@@ -81,7 +81,7 @@ function Start-TwoPlayerGame {
     }
     Assert-EbcEqual -Expected 0 -Actual (Get-Latch) -What 'new-game live player Special allowance'
 }
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 foreach ($recall in @(0,1)) {
     Test-EbcItem -Name "Each player gets one orbit Special per game, independently across turns and balls (register 48 = $recall)" -Doc $Doc -Body {
         Enter-EbcServiceMode | Out-Null

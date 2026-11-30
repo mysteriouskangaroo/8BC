@@ -213,7 +213,7 @@ function Enter-Turn([int]$Player, [int]$Ball) {
     throw "player $Player's ball $Ball not reached in 16 drains"
 }
 
-Start-EbcGame
+Start-EbcGame -ScoreScale 1
 Add-EbcCredit -Count 12 | Out-Null
 
 # ================= Game 1: three players, seven multipliers =================
