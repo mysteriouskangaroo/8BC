@@ -339,7 +339,7 @@ $report = @(
     'Shared score scale: original-unit gameplay and bonus converge at F425; popup formatters share divide-by-ten policy'
     'Visual previews: shared divide-by-two phase at 1158; orbit/spinner lamps and sunk-ball award countdowns run at 60 Hz'
     'Bonus count display: 106C-106D (credits); 1069-106A ball/match status and 1627-1628 stored credits are untouched'
-    'Bonus count transition: 24 ticks at 120 Hz before each phase; per-award countdown delays are unchanged'
+    'Bonus count transition: 24 ticks at 120 Hz before rack/nonempty letter phases; empty letter phase skips display and multiplier waits; per-award delays unchanged'
     'Orbit register 48: recall-off resets live/hidden value at C555; per-player per-game Special latch is preserved'
     $vectorLines
 )

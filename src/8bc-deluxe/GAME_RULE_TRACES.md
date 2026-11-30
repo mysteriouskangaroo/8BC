@@ -538,6 +538,14 @@ between the final rack award and first letter award is the count changeover,
 and the interval after the final letter award is credit restoration; neither
 belongs to a stable bonus-count display window.
 
+If both the active-low partial E-I-G-H-T bits at `1045` and the authoritative
+completed B-A-L-L count at `1104` are empty, `C75C` skips the letter count
+display/changeover wait and `C762` bypasses `C859` and all letter multiplier
+passes. Credits are restored immediately after the rack phase. A completed
+B-A-L-L letter still runs the phase even when all E-I-G-H-T inserts are dark;
+partial E-I-G-H-T letters still run it when the completed B-A-L-L count is zero.
+The initial rack-display wait and all nonempty-phase timing are unchanged.
+
 ## Quiet transition into end-of-ball bonus
 
 The matrix dispatcher at `E63A` selects the Outhole handler through `C011`:

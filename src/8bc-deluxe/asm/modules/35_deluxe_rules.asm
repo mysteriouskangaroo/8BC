@@ -1016,18 +1016,19 @@ DELUXE_COUNT_DISPLAY_DIGITS_READY:
 
 DELUXE_SHOW_BALL_COUNT_AFTER_RACK_BONUS:
 ; C75C runs after every pool-rack multiplier pass has completed. Replace the
-; rack total with the number of B-A-L-L letters earned, then perform C75C's
-; displaced load for the canonical transition into the second bonus phase.
+; rack total with the B-A-L-L count only when there is letter bonus to collect,
+; then perform C75C's displaced load. The guard also skips the display wait
+; for an empty phase; keep this established call site the same size.
         LDAA DELUXE_COMPLETED_BALL_LETTERS
-        JSR DELUXE_SHOW_AND_SETTLE_BONUS_COUNT
+        JSR DELUXE_SHOW_NONEMPTY_LETTER_BONUS_COUNT
         LDAA $10b9
         RTS
 
 DELUXE_RUN_BALL_BONUS_AND_RESTORE_CREDITS:
 ; C762 originally tail-jumped directly to C859. Call that complete B-A-L-L /
-; partial E-I-G-H-T bonus phase, restore the untouched credit count only after
-; all of its multiplier passes return, then return to the original caller.
-        JSR $c859
+; partial E-I-G-H-T bonus phase only if nonempty. Restore the untouched credit
+; count after its passes, or immediately when there is nothing to collect.
+        JSR DELUXE_RUN_NONEMPTY_LETTER_BONUS
         LDAA DELUXE_SAVED_CREDIT_DISPLAY_ONES
         STAA CREDIT_DISPLAY_ONES
         LDAA DELUXE_SAVED_CREDIT_DISPLAY_TENS
